@@ -104,6 +104,27 @@ function showToast(message, isError = false) {
   }, 3200);
 }
 
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function applyAudioOutputSettings() {
+  if (!audioPlayer) return;
+  audioPlayer.playbackRate = isSlowSpeed ? 0.85 : 1.0;
+  audioPlayer.volume = isEarpieceMode ? 0.35 : 1.0;
+  if (isEarpieceMode && earpieceDeviceId && typeof audioPlayer.setSinkId === 'function') {
+    audioPlayer.setSinkId(earpieceDeviceId).catch(() => {});
+  } else if (!isEarpieceMode && typeof audioPlayer.setSinkId === 'function') {
+    audioPlayer.setSinkId('').catch(() => {});
+  }
+}
+
 // Unlock audio context on user gesture to avoid browser autoplay blocks
 function primeAudioPlayback() {
   if (audioPlayer && audioPlayer.paused && !audioPlayer.src) {
@@ -926,6 +947,10 @@ function setupSpeechAndAudioPipeline() {
           chatMessagesList.scrollTop = chatMessagesList.scrollHeight;
         }
       } else {
+        if (res.status === 404 || res.status === 401) {
+          currentConvId = null;
+          localStorage.removeItem('shoi_conv_id');
+        }
         renderWelcomeStarters();
       }
     } catch (err) {
@@ -1093,13 +1118,13 @@ function setupSpeechAndAudioPipeline() {
           card.className = 'memory-item-card';
           card.innerHTML = `
             <div class="memory-item-content">
-              <h4>${m.category} • ${m.key}</h4>
-              <p>${m.value}</p>
+              <h4>${escapeHtml(m.category)} • ${escapeHtml(m.key)}</h4>
+              <p>${escapeHtml(m.value)}</p>
             </div>
-            <button class="memory-del-btn" data-id="${m.id}" title="মুছুন">🗑️</button>
+            <button class="memory-del-btn" data-id="${escapeHtml(m.id)}" title="মুছুন">🗑️</button>
           `;
           card.querySelector('.memory-del-btn').addEventListener('click', async (e) => {
-            const memId = e.target.getAttribute('data-id');
+            const memId = e.currentTarget.getAttribute('data-id');
             const delRes = await fetch(`${API_BASE}/api/v1/patient/memories/${memId}`, {
               method: 'DELETE',
               headers: getAuthHeaders()
@@ -1227,7 +1252,7 @@ function toggleVoiceReplay() {
   }
   if (lastAudioBase64) {
     audioPlayer.src = `data:audio/mp3;base64,${lastAudioBase64}`;
-    audioPlayer.playbackRate = isSlowSpeed ? 0.85 : 1.0;
+    applyAudioOutputSettings();
     setVoiceState('speaking');
     audioPlayer.play().catch(() => setVoiceState('idle'));
     audioPlayer.onended = () => {
@@ -1589,7 +1614,7 @@ function displayVoiceResponse(data) {
   if (data.audio_base64) {
     lastAudioBase64 = data.audio_base64;
     audioPlayer.src = `data:audio/mp3;base64,${data.audio_base64}`;
-    audioPlayer.playbackRate = isSlowSpeed ? 0.85 : 1.0;
+    applyAudioOutputSettings();
     setVoiceState('speaking');
     audioPlayer.play().catch(() => {
       setVoiceState('idle');
@@ -1905,36 +1930,46 @@ function setupPeriodTracker() {
 }
 
 async function loadPeriodData() {
-  if (!token) return;
+  const infoBox = document.getElementById('predictionInfo');
+  const ul = document.getElementById('periodList');
+  if (!token) {
+    if (infoBox) infoBox.textContent = 'পূর্বাভাস দেখতে সেটিংস থেকে আপনার ইউনিক আইডি দিয়ে লগইন করুন।';
+    if (ul) ul.innerHTML = '<li>তথ্য দেখতে লগইন করুন।</li>';
+    return;
+  }
   try {
     const resAnalysis = await fetch(`${API_BASE}/track/period/analysis`, {
       headers: getAuthHeaders()
     });
     if (resAnalysis.ok) {
       const a = await resAnalysis.json();
-      const infoBox = document.getElementById('predictionInfo');
-      infoBox.innerHTML = `
-        <p style="white-space: pre-line;">${a.explanation_bn}</p>
-        ${a.predicted_next_period_start ? `<p style="margin-top: 8px;"><strong>পরবর্তী পিরিয়ড:</strong> ${a.predicted_next_period_start}</p>` : ''}
-        ${a.ovulation_window_start ? `<p><strong>ডিম্বস্ফোটন সময়:</strong> ${a.ovulation_window_start} হতে ${a.ovulation_window_end}</p>` : ''}
-      `;
+      if (infoBox) {
+        infoBox.innerHTML = `
+          <p style="white-space: pre-line;">${escapeHtml(a.explanation_bn)}</p>
+          ${a.predicted_next_period_start ? `<p style="margin-top: 8px;"><strong>পরবর্তী পিরিয়ড:</strong> ${escapeHtml(a.predicted_next_period_start)}</p>` : ''}
+          ${a.ovulation_window_start ? `<p><strong>ডিম্বস্ফোটন সময়:</strong> ${escapeHtml(a.ovulation_window_start)} হতে ${escapeHtml(a.ovulation_window_end)}</p>` : ''}
+        `;
+      }
     }
 
     const resList = await fetch(`${API_BASE}/track/period`, {
       headers: getAuthHeaders()
     });
-    if (resList.ok) {
+    if (resList.ok && ul) {
       const list = await resList.json();
-      const ul = document.getElementById('periodList');
       if (list.length === 0) {
         ul.innerHTML = '<li>কোনো পূর্ববর্তী পিরিয়ড লগ নেই।</li>';
       } else {
-        ul.innerHTML = list.map(item => `
-          <li>
-            <strong>শুরু:</strong> ${item.start_date} ${item.end_date ? `| <strong>শেষ:</strong> ${item.end_date}` : ''}
-            <br><small>মাত্রা: ${item.flow === 'heavy' ? 'ভারী' : (item.flow === 'light' ? 'হালকা' : 'স্বাভাবিক')}, লক্ষণ: ${item.symptoms.join(', ') || 'নেই'}</small>
-          </li>
-        `).join('');
+        ul.innerHTML = list.map(item => {
+          const flowLabel = item.flow === 'heavy' ? 'ভারী' : (item.flow === 'light' ? 'হালকা' : 'স্বাভাবিক');
+          const syms = Array.isArray(item.symptoms) && item.symptoms.length > 0 ? item.symptoms.map(escapeHtml).join(', ') : 'নেই';
+          return `
+            <li>
+              <strong>শুরু:</strong> ${escapeHtml(item.start_date)} ${item.end_date ? `| <strong>শেষ:</strong> ${escapeHtml(item.end_date)}` : ''}
+              <br><small>মাত্রা: ${flowLabel}, লক্ষণ: ${syms}</small>
+            </li>
+          `;
+        }).join('');
       }
     }
   } catch (e) {
@@ -1984,18 +2019,21 @@ function setupMoodTracker() {
 }
 
 async function loadMoodData() {
-  if (!token) return;
+  const p = document.getElementById('moodSuggestionText');
+  if (!token) {
+    if (p) p.textContent = 'আপনার মেজাজের বিশ্লেষণ দেখতে লগইন করুন।';
+    return;
+  }
   try {
     const res = await fetch(`${API_BASE}/track/mood/analysis`, {
       headers: getAuthHeaders()
     });
-    if (res.ok) {
+    if (res.ok && p) {
       const a = await res.json();
-      const p = document.getElementById('moodSuggestionText');
       p.innerHTML = `
-        ${a.seven_day_avg ? `<p>৭ দিনের গড় মেজাজ: <strong>${a.seven_day_avg} / ৫</strong></p>` : ''}
-        ${a.phase_correlation_bn ? `<p style="color: #9E3E5B; margin: 6px 0;"><strong>${a.phase_correlation_bn}</strong></p>` : ''}
-        <p style="margin-top: 8px;">${a.gentle_suggestion_bn}</p>
+        ${a.seven_day_avg ? `<p>৭ দিনের গড় মেজাজ: <strong>${escapeHtml(a.seven_day_avg)} / ৫</strong></p>` : ''}
+        ${a.phase_correlation_bn ? `<p style="color: #9E3E5B; margin: 6px 0;"><strong>${escapeHtml(a.phase_correlation_bn)}</strong></p>` : ''}
+        <p style="margin-top: 8px;">${escapeHtml(a.gentle_suggestion_bn)}</p>
       `;
     }
   } catch (e) {
@@ -2113,18 +2151,25 @@ function setupPregnancyTracker() {
 }
 
 async function loadPregnancyData() {
-  if (!token) return;
+  const card = document.getElementById('pregStatusCard');
+  if (!token) {
+    if (card) card.style.display = 'none';
+    return;
+  }
   try {
     const res = await fetch(`${API_BASE}/preg/timeline`, {
       headers: getAuthHeaders()
     });
     if (res.ok) {
       const data = await res.json();
-      renderPregnancyStatus(data);
-      // Pre-fill LMP date input
-      const lmpInput = document.getElementById('pregLmpDate');
-      if (lmpInput && data.lmp_date) {
-        lmpInput.value = data.lmp_date;
+      if (data && data.current_milestone) {
+        renderPregnancyStatus(data);
+        const lmpInput = document.getElementById('pregLmpDate');
+        if (lmpInput && data.lmp_date) {
+          lmpInput.value = data.lmp_date;
+        }
+      } else if (card) {
+        card.style.display = 'none';
       }
     }
   } catch (e) {
@@ -2133,6 +2178,7 @@ async function loadPregnancyData() {
 }
 
 function renderPregnancyStatus(data) {
+  if (!data || !data.current_milestone) return;
   const card = document.getElementById('pregStatusCard');
   card.style.display = 'block';
 
@@ -2147,14 +2193,19 @@ function renderPregnancyStatus(data) {
 
   const ancBox = document.getElementById('pregAncNotice');
   if (m.anc_recommended && m.anc_visit_title_bn) {
-    ancBox.innerHTML = `<strong>🩺 চেকআপ সময়:</strong> ${m.anc_visit_title_bn}`;
+    ancBox.innerHTML = `<strong>🩺 চেকআপ সময়:</strong> ${escapeHtml(m.anc_visit_title_bn)}`;
     ancBox.style.display = 'block';
   } else {
     ancBox.style.display = 'none';
   }
 
   const dangerUl = document.getElementById('pregDangerSigns');
-  dangerUl.innerHTML = m.urgent_warning_signs_bn.map(s => `<li>${s}</li>`).join('');
+  dangerUl.innerHTML = '';
+  (m.urgent_warning_signs_bn || []).forEach(s => {
+    const li = document.createElement('li');
+    li.textContent = s;
+    dangerUl.appendChild(li);
+  });
 }
 
 // 8. Settings & Authentication Logic (Login, Logout, Unique ID Alert)
@@ -2235,21 +2286,34 @@ function setupSettings() {
 
   if (confirmLogoutBtn && logoutConfirmModal) {
     confirmLogoutBtn.addEventListener('click', () => {
-      // Clear authenticated session tokens
+      // Clear authenticated session tokens and session/chat caches
+      stopAllPlayback();
       token = null;
       userId = null;
       localStorage.removeItem('shoi_token');
       localStorage.removeItem('shoi_user_id');
       localStorage.removeItem('shoi_id_alert_shown');
+      localStorage.removeItem('shoi_conv_id');
+      sessionId = 'shoi_sess_' + Math.random().toString(36).substring(2, 12);
+      localStorage.setItem('shoi_session_id', sessionId);
 
       logoutConfirmModal.style.display = 'none';
       updateAuthUIState();
 
-      // Clear cached period logs on screen
+      // Clear cached period, pregnancy, mood, and voice UI state
       const periodListEl = document.getElementById('periodList');
       if (periodListEl) periodListEl.innerHTML = '<li class="empty-text">কোনো তথ্য নেই</li>';
+      const predInfo = document.getElementById('predictionInfo');
+      if (predInfo) predInfo.textContent = 'পূর্বাভাস দেখতে লগইন করুন।';
       const moodSuggestion = document.getElementById('moodSuggestionText');
       if (moodSuggestion) moodSuggestion.textContent = 'আপনার মেজাজের বিশ্লেষণ দেখতে লগ করুন।';
+      const pregCard = document.getElementById('pregStatusCard');
+      if (pregCard) pregCard.style.display = 'none';
+      if (voiceResponseCard) voiceResponseCard.style.display = 'none';
+      if (siriTranscriptBox) siriTranscriptBox.style.display = 'none';
+      if (siriResponseText) {
+        siriResponseText.textContent = 'হ্যালো আপু! নিচের গোল সিরি বোতামটি চেপে ধরে প্রশ্ন করুন বা অ্যাপ নিয়ন্ত্রণ করুন—ছেড়ে দিলেই আমি উত্তর দেব।';
+      }
 
       showToast('সফলভাবে লগআউট করা হয়েছে। ইউনিক আইডি দিয়ে পুনরায় লগইন করতে পারবেন।');
     });
@@ -2271,7 +2335,9 @@ function setupSettings() {
         return;
       }
 
-      setVoiceState('thinking');
+      const prevBtnText = loginSubmitBtn.textContent;
+      loginSubmitBtn.disabled = true;
+      loginSubmitBtn.textContent = 'লগইন হচ্ছে...';
       try {
         const payload = { user_id: inputId };
         if (inputPin) {
@@ -2297,26 +2363,24 @@ function setupSettings() {
           if (loginPinInput) loginPinInput.value = '';
 
           // Reload user's existing health history
-          if (typeof fetchPeriods === 'function') fetchPeriods();
-          if (typeof fetchMoods === 'function') fetchMoods();
-          if (typeof loadPrivacyPreferences === 'function') loadPrivacyPreferences();
+          loadPeriodData();
+          loadMoodData();
+          loadPregnancyData();
 
-          setVoiceState('idle');
           showToast('স্বাগতম! সফলভাবে আপনার অ্যাকাউন্টে লগইন হয়েছে।');
         } else if (res.status === 404) {
-          setVoiceState('idle');
           showToast('এই আইডি দিয়ে কোনো অ্যাকাউন্ট পাওয়া যায়নি। সঠিক আইডি দিন।', true);
         } else if (res.status === 401) {
-          setVoiceState('idle');
           showToast('ভুল পিন কোড! দয়া করে সঠিক পিন দিন।', true);
         } else {
-          setVoiceState('idle');
           showToast('লগইন করতে সমস্যা হয়েছে। দয়া করে আবার চেষ্টা করুন।', true);
         }
       } catch (err) {
-        setVoiceState('idle');
         console.error('Login error:', err);
         showToast('সার্ভারের সাথে সংযোগ করা যায়নি। ইন্টারনেট পরীক্ষা করুন।', true);
+      } finally {
+        loginSubmitBtn.disabled = false;
+        loginSubmitBtn.textContent = prevBtnText;
       }
     });
   }
@@ -2443,6 +2507,7 @@ function setupSharedPhonePrivacyFeatures() {
       isEarpieceMode = !isEarpieceMode;
       localStorage.setItem('shoi_earpiece_mode', isEarpieceMode);
       updateEarpieceUI();
+      applyAudioOutputSettings();
       showToast(isEarpieceMode ? 'ইয়ারপিস মোড চালু: ফোনটি কানের কাছে নিয়ে শুনুন' : 'স্পিকার মোড চালু');
     });
   }
@@ -2496,10 +2561,10 @@ function setupSharedPhonePrivacyFeatures() {
     });
   }
 
-  // Accelerometer flip gesture (face-down triggers camouflage)
+  // Accelerometer flip gesture (true face-down triggers camouflage)
   if (window.DeviceOrientationEvent) {
     window.addEventListener('deviceorientation', (event) => {
-      if (event.gamma !== null && (Math.abs(event.gamma) > 150 || (event.beta !== null && event.beta < -40))) {
+      if (event.gamma !== null && event.beta !== null && (Math.abs(event.gamma) > 155 || Math.abs(event.beta) > 155)) {
         activateCamouflage();
       }
     }, { passive: true });

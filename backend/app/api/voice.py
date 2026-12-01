@@ -45,10 +45,8 @@ def _commit_period_start(
 ) -> Tuple[str, Dict[str, Any]]:
     session_memory.clear_pending_cycle(session_id)
     user = current_user
-    if not user:
-        user = db.query(User).order_by(User.created_at.desc()).first()
 
-    logged = {}
+    logged = {"ephemeral": True} if not user else {}
     if user:
         existing = db.query(PeriodLog).filter(
             PeriodLog.user_id == user.id,
@@ -105,16 +103,14 @@ def _commit_period_end(
 ) -> Tuple[str, Dict[str, Any]]:
     session_memory.clear_pending_cycle(session_id)
     user = current_user
-    if not user:
-        user = db.query(User).order_by(User.created_at.desc()).first()
 
-    logged = {}
+    logged = {"ephemeral": True} if not user else {}
     if user:
         latest = db.query(PeriodLog).filter(
             PeriodLog.user_id == user.id
         ).order_by(PeriodLog.start_date.desc()).first()
 
-        if latest and not latest.end_date:
+        if latest and not latest.end_date and end_date >= latest.start_date:
             latest.end_date = end_date
             logged = {"id": latest.id, "start_date": str(latest.start_date), "end_date": str(end_date)}
         else:
@@ -257,7 +253,7 @@ def handle_voice_cycle_dialogue(
         })
 
     # 5. Period End Mentions
-    if re.search(r"(পিরিয়ড\s*শেষ|মাসিক\s*শেষ|রক্ত\s*বন্ধ|পবিত্র\s*হয়েছি|গোসল\s*করেছি|শেষ\s*হয়েছে|শেষ\s*হইছে)", norm):
+    if re.search(r"(পিরিয়ড\s*শেষ|মাসিক\s*শেষ|রক্ত\s*বন্ধ|পবিত্র\s*হয়েছি|গোসল\s*করেছি|(?:পিরিয়ড|মাসিক|আজ|আজকে)\s*(?:শেষ\s*হয়েছে|শেষ\s*হইছে)|^শেষ\s*(?:হয়েছে|হইছে)$)", norm):
         end_date = date.today()
         date_str = format_date_bn(end_date)
         if re.search(r"(সংরক্ষণ|সেভ|রেকর্ড|লিখে\s*রাখো)\s*(?:করো|করুন|নাও)", norm):

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/theme.dart';
@@ -21,6 +22,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         'language': 'bn'
       });
       if (res.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(res.bodyBytes));
+        final token = data['access_token'] as String?;
+        if (token != null && token.isNotEmpty) {
+          await ShoiApiClient.setToken(token);
+        }
         if (mounted) {
           Navigator.pushReplacement(
             context,

@@ -219,11 +219,16 @@ def update_cycle_from_voice(
             detail="তথ্য সংরক্ষণের জন্য নিশ্চিতকরণ (confirmation) আবশ্যক।"
         )
 
-    # Resolve user
+    # Resolve user and validate session ownership
     user = current_user
     session_obj = None
     if req.session_id:
         session_obj = _get_active_session(db, session_id=req.session_id)
+        if current_user and session_obj.user_id != current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="এই সেশনের তথ্য পরিবর্তনের অনুমতি নেই"
+            )
         if not user:
             user = session_obj.user
 
@@ -231,6 +236,18 @@ def update_cycle_from_voice(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="প্রমাণীকরণ বা সক্রিয় সেশন টোকেন প্রয়োজন"
+        )
+
+    if req.period_end_date and req.period_end_date > date.today():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="ভবিষ্যতের কোনো তারিখ পিরিয়ড শেষের দিন হতে পারে না।"
+        )
+
+    if req.period_start_date and req.period_end_date and req.period_end_date < req.period_start_date:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="পিরিয়ডের শেষের তারিখ শুরুর তারিখের আগের হতে পারে না।"
         )
 
     logged_entities = {}

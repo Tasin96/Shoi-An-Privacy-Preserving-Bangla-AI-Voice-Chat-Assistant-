@@ -54,7 +54,7 @@ def login_with_pin(
             detail="ব্যবহারকারী খুঁজে পাওয়া যায়নি"
         )
     if user.pin_hash:
-        if not verify_pin(req.pin, user.pin_hash):
+        if not req.pin or not verify_pin(req.pin, user.pin_hash):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="ভুল পিন কোড"

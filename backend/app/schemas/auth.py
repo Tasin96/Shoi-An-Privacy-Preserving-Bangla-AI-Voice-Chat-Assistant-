@@ -9,7 +9,7 @@ class AnonymousRegisterRequest(BaseModel):
 
 class LoginRequest(BaseModel):
     user_id: str
-    pin: str
+    pin: Optional[str] = Field(None, description="Optional 4-6 digit PIN if configured on account")
 
 class SetPinRequest(BaseModel):
     pin: str = Field(..., min_length=4, max_length=6, description="4-6 digit numeric PIN")

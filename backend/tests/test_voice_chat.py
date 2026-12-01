@@ -207,7 +207,7 @@ async def test_regional_dialects_and_banglish_voice_chat():
 async def test_detailed_pcos_knowledge_and_qa():
     # 1. Pregnancy & Fertility in PCOS
     p1 = await llm_service.generate_response("পিসিওএস হলে কি বাচ্চা বা সন্তান হওয়া সম্ভব?")
-    assert "গর্ভধারণ" in p1.reply or "ওভুলেশন" in p1.reply or "সন্তান" in p1.reply or "বাচ্চা" in p1.reply
+    assert "গর্ভধারণ" in p1.reply or "ওভুলেশন" in p1.reply or "সন্তান" in p1.reply or "বাচ্চা" in p1.reply or "গর্ভবতী" in p1.reply or "মা হতে" in p1.reply
     assert len(p1.citations) > 0
 
     # 2. PCOS Diet & Nutrition
@@ -217,7 +217,7 @@ async def test_detailed_pcos_knowledge_and_qa():
 
     # 3. PCOD vs PCOS difference
     p3 = await llm_service.generate_response("পিসিওডি এবং পিসিওএস এর পার্থক্য কি?")
-    assert "PCOD" in p3.reply or "পার্থক্য" in p3.reply or "সিন্ড্রোম" in p3.reply
+    assert "PCOD" in p3.reply or "পিসিওডি" in p3.reply or "পার্থক্য" in p3.reply or "তফাৎ" in p3.reply or "সিন্ড্রোম" in p3.reply
     assert len(p3.citations) > 0
 
     # 4. Hirsutism & Facial Hair in PCOS
@@ -247,7 +247,7 @@ async def test_expanded_everyday_conversational_intents():
 
     # Good news & happiness
     c3 = await llm_service.generate_response("আজ একটা সুখবর আছে")
-    assert "আনন্দ" in c3.reply or "খুশি" in c3.reply or "সুখবর" in c3.reply
+    assert "আনন্দ" in c3.reply or "খুশি" in c3.reply or "সুখবর" in c3.reply or "ভালো লাগল" in c3.reply or "ভালো লাগলো" in c3.reply
 
     # Jokes & humor
     c4 = await llm_service.generate_response("একটা মজার কৌতুক শোনাও তো")

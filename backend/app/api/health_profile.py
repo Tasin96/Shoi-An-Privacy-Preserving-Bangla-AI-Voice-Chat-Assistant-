@@ -136,18 +136,27 @@ def get_patient_timeline(
     lifestyles = db.query(LifestyleLog).filter(LifestyleLog.user_id == current_user.id).order_by(LifestyleLog.logged_at.desc()).all()
     assessments = db.query(HealthAssessment).filter(HealthAssessment.user_id == current_user.id).order_by(HealthAssessment.assessment_date.desc()).all()
 
+    menstrual_cycles = []
+    for idx, p in enumerate(periods):
+        cycle_len = None
+        if idx + 1 < len(periods):
+            diff = (p.start_date - periods[idx + 1].start_date).days
+            if diff > 0:
+                cycle_len = diff
+        period_len = ((p.end_date - p.start_date).days + 1) if p.end_date and p.end_date >= p.start_date else None
+        parsed_symptoms = json.loads(p.symptoms or "[]") if isinstance(p.symptoms, str) else (p.symptoms or [])
+        menstrual_cycles.append({
+            "start_date": p.start_date.isoformat(),
+            "end_date": p.end_date.isoformat() if p.end_date else None,
+            "cycle_length": cycle_len,
+            "period_length": period_len,
+            "flow_intensity": p.flow,
+            "symptoms": parsed_symptoms,
+            "notes": p.notes
+        })
+
     return {
-        "menstrual_cycles": [
-            {
-                "start_date": p.start_date.isoformat(),
-                "end_date": p.end_date.isoformat() if p.end_date else None,
-                "cycle_length": p.cycle_length,
-                "period_length": p.period_length,
-                "flow_intensity": p.flow_intensity,
-                "pain_level": p.pain_level
-            }
-            for p in periods
-        ],
+        "menstrual_cycles": menstrual_cycles,
         "symptoms": [
             {
                 "id": s.id,

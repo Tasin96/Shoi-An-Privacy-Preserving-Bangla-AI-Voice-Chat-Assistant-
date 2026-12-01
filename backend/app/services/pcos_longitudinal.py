@@ -1,4 +1,5 @@
 import json
+import numpy as np
 from typing import Dict, Any, List, Optional
 from datetime import datetime, timezone
 from sqlalchemy.orm import Session
@@ -45,16 +46,21 @@ def evaluate_longitudinal_pcos_risk(
     # 2. Extract features from longitudinal records or current payload
     payload = current_data or {}
     
-    # Menstrual regularity calculation
-    cycle_lengths = [p.cycle_length for p in periods if p.cycle_length and p.cycle_length > 0]
-    avg_cycle_length = float(np.mean(cycle_lengths)) if cycle_lengths else float(payload.get("cycle_length_days", 28))
+    # Menstrual regularity calculation from consecutive PeriodLog start dates
+    cycle_lengths = []
+    for idx in range(len(periods) - 1):
+        diff = (periods[idx].start_date - periods[idx + 1].start_date).days
+        if diff > 0:
+            cycle_lengths.append(diff)
+    avg_cycle_length = float(np.mean(cycle_lengths)) if cycle_lengths else float(payload.get("cycle_length_days") or 28)
     
     is_irregular = False
     if len(cycle_lengths) >= 2:
         variance = float(np.std(cycle_lengths))
         is_irregular = variance > 7 or any(c > 35 or c < 21 for c in cycle_lengths)
     else:
-        is_irregular = payload.get("cycle_irregular", False) or payload.get("cycle_regularity", "regular").lower() == "irregular"
+        reg_val = (payload.get("cycle_regularity") or "regular").lower()
+        is_irregular = bool(payload.get("cycle_irregular")) or reg_val == "irregular"
 
     # Symptom counts
     recent_categories = {s.category for s in symptoms}
@@ -64,33 +70,33 @@ def evaluate_longitudinal_pcos_risk(
     has_hair_loss = "hair_thinning" in recent_categories or bool(payload.get("hair_loss"))
 
     # Lifestyle info
-    fast_food = payload.get("fast_food_frequent", False)
+    fast_food = bool(payload.get("fast_food_frequent", False))
     if not fast_food and lifestyles:
         fast_food = any(l.diet_pattern == "fast_food" for l in lifestyles)
     
-    regular_exercise = payload.get("regular_exercise", False)
+    regular_exercise = bool(payload.get("regular_exercise", False))
     if not regular_exercise and lifestyles:
-        regular_exercise = any(l.exercise_minutes >= 30 for l in lifestyles)
+        regular_exercise = any((l.exercise_minutes or 0) >= 30 for l in lifestyles)
 
     # Missing information checklist
     missing_info = []
     if len(periods) < 3 and "cycle_length_days" not in payload:
         missing_info.append("টানা ৩ মাসের মাসিকের রেকর্ড (At least 3 consecutive menstrual cycle logs)")
-    if "weight_kg" not in payload and "height_cm" not in payload:
+    if payload.get("weight_kg") is None and payload.get("height_cm") is None:
         missing_info.append("উচ্চতা ও ওজনের সঠিক মাপ (Height and weight to calculate BMI)")
     if not lifestyles and "sleep_hours" not in payload:
         missing_info.append("ঘুম ও জীবনযাত্রার তথ্য (Sleep duration and lifestyle patterns)")
-    if "family_history_pcos" not in payload:
+    if payload.get("family_history_pcos") is None:
         missing_info.append("পারিবারিক পিসিওএস বা ডায়াবেটিসের ইতিহাস (Family history of PCOS/Diabetes)")
 
     # 3. Assemble ML feature dict
-    import numpy as np
-    height_m = float(payload.get("height_cm", 155.0)) / 100.0
-    weight_kg = float(payload.get("weight_kg", 55.0))
+    height_cm = float(payload.get("height_cm") or 155.0)
+    height_m = max(height_cm, 50.0) / 100.0
+    weight_kg = float(payload.get("weight_kg") or 55.0)
     bmi = round(weight_kg / (height_m * height_m), 2)
 
     ml_features = {
-        "age": float(payload.get("age", 25)),
+        "age": float(payload.get("age") or 25),
         "bmi": bmi,
         "cycle_irregular": 1.0 if is_irregular else 0.0,
         "cycle_length_days": avg_cycle_length,

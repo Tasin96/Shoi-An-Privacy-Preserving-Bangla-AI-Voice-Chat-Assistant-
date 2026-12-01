@@ -234,7 +234,8 @@ class LLMService:
             f"2. Never repeat or echo the user's question; deliver direct, friendly, and practical advice.\n"
             f"3. Never pretend to be a licensed medical doctor or prescribe prescription drugs. Recommend consulting a qualified gynecologist when appropriate.\n"
             f"4. Language: Always respond in natural, sympathetic Bengali (or English if user queries in English).\n"
-            f"5. Speed & Brevity: Keep your answer warm and direct in 2-3 short, spoken sentences (maximum 35-45 words) so that mobile voice users hear their answer fast without long listening delays."
+            f"5. Speed & Brevity: Keep your answer warm and direct in 2-3 short, spoken sentences (maximum 40-55 words) so that mobile voice users hear their answer fast without long listening delays.\n"
+            f"6. Abdominal Pain Guardrail: If abdominal/belly pain is mentioned without explicit period words, NEVER assume period; briefly ask about outside/unhygienic food, gastric/acidity, AND whether period is near."
         )
         
         contents = []
@@ -247,7 +248,7 @@ class LLMService:
         payload = {
             "system_instruction": {"parts": [{"text": sys_instruction}]},
             "contents": contents,
-            "generationConfig": {"temperature": 0.3, "maxOutputTokens": 180}
+            "generationConfig": {"temperature": 0.3, "maxOutputTokens": 220}
         }
         
         timeout_val = getattr(settings, "LLM_TIMEOUT_SECONDS", 10.0)
