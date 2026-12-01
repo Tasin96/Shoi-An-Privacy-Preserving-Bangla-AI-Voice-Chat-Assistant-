@@ -1,5 +1,6 @@
 import os
 import re
+import asyncio
 import httpx
 from typing import List, Dict, Any, Optional
 from app.config import settings
@@ -13,14 +14,21 @@ SYSTEM_PROMPT_PATH = os.path.join(
     os.path.dirname(__file__), "..", "..", "prompts", "system_bn.md"
 )
 
-# Reusable connection-pooled HTTP client for low-latency API calls
+# Reusable connection-pooled HTTP client scoped to the active event loop
 _HTTPX_CLIENT: Optional[httpx.AsyncClient] = None
+_HTTPX_LOOP: Optional[asyncio.AbstractEventLoop] = None
 
 def get_httpx_client() -> httpx.AsyncClient:
-    global _HTTPX_CLIENT
-    if _HTTPX_CLIENT is None or _HTTPX_CLIENT.is_closed:
+    global _HTTPX_CLIENT, _HTTPX_LOOP
+    try:
+        running_loop = asyncio.get_running_loop()
+    except RuntimeError:
+        running_loop = None
+
+    if _HTTPX_CLIENT is None or _HTTPX_CLIENT.is_closed or _HTTPX_LOOP is not running_loop:
         limits = httpx.Limits(max_keepalive_connections=15, max_connections=30)
         _HTTPX_CLIENT = httpx.AsyncClient(limits=limits, timeout=12.0)
+        _HTTPX_LOOP = running_loop
     return _HTTPX_CLIENT
 
 def get_system_prompt() -> str:

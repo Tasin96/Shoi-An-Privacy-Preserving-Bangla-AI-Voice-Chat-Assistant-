@@ -3,6 +3,7 @@ from typing import Optional, Tuple, Dict, Any, List
 import uuid
 import json
 import re
+import asyncio
 from datetime import date, timedelta, datetime, timezone
 from sqlalchemy.orm import Session
 
@@ -13,7 +14,9 @@ from app.models.patient_memory import PatientMemory
 from app.api.deps import get_optional_user
 from app.schemas.chat import VoiceResponse
 from app.services.asr import transcribe_audio
+from app.services.crisis_detector import detect_crisis
 from app.services.llm import llm_service
+from app.services.siri_actions import handle_siri_action
 from app.services.tts import text_to_speech_base64
 from app.services.session_memory import session_memory
 from app.services.voice_extraction_engine import parse_bangla_date_reference
@@ -206,8 +209,11 @@ def handle_voice_cycle_dialogue(
                     elif re.search(r"(স্বাভাবিক|মাঝারি)", norm): flow = "medium"
                     return _commit_period_start(start_d, flow, session_id, current_user, db)
 
-    # 2. Check Initiating Tracking Requests
-    if re.search(r"(পিরিয়ড|মাসিক|ডেট)\s*(?:ট্র্যাক|হিসাব|লিখতে|রেকর্ড|যুক্ত|তথ্য\s*(?:দিতে|রাখতে|নেওয়া))", norm) or re.search(r"পিরিয়ডের\s*(?:হিসাব|তথ্য|রেকর্ড)", norm):
+    # 2. Check Initiating Tracking Requests (exclude UI navigation like "পিরিয়ড ট্র্যাকার খোলো")
+    if (
+        re.search(r"(পিরিয়ড|মাসিক|ডেট)\s*(?:ট্র্যাক(?!ার)|হিসাব|লিখতে|রেকর্ড|যুক্ত|তথ্য\s*(?:দিতে|রাখতে|নেওয়া))", norm)
+        or re.search(r"পিরিয়ডের\s*(?:হিসাব|তথ্য|রেকর্ড)", norm)
+    ) and not re.search(r"(ট্র্যাকার|খোল|খুলে\s*দাও|খুলুন|দেখাও|ওপেন|open)", norm):
         session_memory.set_pending_cycle(session_id, {"event_type": "cycle_start", "stage": "awaiting_date"})
         return (
             "অবশ্যই আপু! আপনার পিরিয়ড কি আজকে শুরু হয়েছে, নাকি অন্য কোনো তারিখে শুরু হয়েছিল? আমাকে বলুন।",
@@ -352,25 +358,44 @@ def generate_voice_suggestions(topic: Optional[str], text: str) -> list[str]:
             "শরীর ভালো রাখার টিপস দাও"
         ]
 
+@router.get("/capabilities")
+def get_voice_capabilities():
+    """Returns server voice pipeline capabilities for client hold-to-talk and Siri AI coordination."""
+    import importlib.util
+    from app.config import settings
+    has_local_whisper = (
+        importlib.util.find_spec("faster_whisper") is not None
+        or importlib.util.find_spec("whisper") is not None
+    )
+    has_cloud_asr = bool(settings.GEMINI_API_KEY or settings.OPENAI_API_KEY)
+    return {
+        "asr_available": has_local_whisper or has_cloud_asr,
+        "tts_engine": getattr(settings, "TTS_ENGINE", "gtts"),
+        "siri_ai": True,
+        "hold_to_talk": True,
+    }
+
+
 @router.post("", response_model=VoiceResponse)
 async def process_voice_message(
     request: Request,
     audio_file: Optional[UploadFile] = File(None),
     direct_transcript: Optional[str] = Form(None),
+    session_id_form: Optional[str] = Form(None, alias="session_id"),
     current_user: Optional[User] = Depends(get_optional_user),
     db: Session = Depends(get_db)
 ):
     """
     Voice-first pipeline for low-literacy rural women:
-    1. Supports audio file upload (WAV/OGG/M4A/WebM) OR form transcript OR JSON body
+    1. Supports audio file upload (WAV/OGG/M4A/WebM/MP4) OR form transcript OR JSON body
     2. ASR transcribes to Bangla (audio destroyed immediately)
-    3. Handles interactive Voice Q&A for menstrual cycle tracking & confirmations
-    4. Crisis evaluation & RAG retrieval
-    5. Neural Bangla TTS synthesizes natural audio response
-    6. Returns transcript, reply text, cycle action metadata, and base64 audio
+    3. Safety crisis evaluation before command execution
+    4. Interactive Voice Q&A for menstrual cycle tracking & confirmations
+    5. Siri AI voice navigation, personal context queries, and app/privacy controls
+    6. RAG retrieval + LLM + Neural Bangla TTS response
     """
     transcript = ""
-    session_id = request.headers.get("x-session-id") or ""
+    session_id = request.headers.get("x-session-id") or session_id_form or ""
 
     # Check if request is JSON body
     content_type = request.headers.get("content-type", "")
@@ -395,12 +420,17 @@ async def process_voice_message(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="অডিও ফাইলটি খালি ছিল"
                 )
-            transcript, _ = transcribe_audio(audio_bytes, audio_file.filename or "recording.wav")
+            transcript, _ = await asyncio.to_thread(
+                transcribe_audio,
+                audio_bytes,
+                audio_file.filename or "recording.wav",
+                audio_file.content_type,
+            )
         elif direct_transcript:
             transcript = direct_transcript.strip()
 
     if not transcript:
-        fallback_msg = "দুঃখিত আপু, আপনার কথাটি স্পষ্ট শুনতে পাইনি। দয়া করে আরেকবার বলবেন কি?"
+        fallback_msg = "দুঃখিত আপু, আপনার কথাটি স্পষ্ট শুনতে পাইনি। বোতামটি চেপে ধরে আবার বলবেন কি?"
         audio_b64 = await text_to_speech_base64(fallback_msg)
         return VoiceResponse(
             transcript="",
@@ -409,6 +439,27 @@ async def process_voice_message(
             citations=[],
             risk_level="none",
             session_id=session_id
+        )
+
+    # Safety Guardrail FIRST: Never execute Siri navigation/controls if self-harm crisis is present
+    safety_check = detect_crisis(transcript)
+    if safety_check.risk_level == "high":
+        history = session_memory.get_history(session_id)
+        chat_resp = await llm_service.generate_response(message=transcript, history=history)
+        session_memory.add_turn(session_id, transcript, chat_resp.reply)
+        session_ctx = session_memory.get_session_context(session_id)
+        audio_b64 = await text_to_speech_base64(chat_resp.reply)
+        return VoiceResponse(
+            transcript=transcript,
+            reply_text=chat_resp.reply,
+            audio_base64=audio_b64,
+            citations=chat_resp.citations or [],
+            risk_level=chat_resp.risk_level,
+            emergency_payload=chat_resp.emergency_payload,
+            session_id=session_id,
+            suggestions=[],
+            detected_topic=session_ctx["last_topic"],
+            turn_count=session_ctx["turn_count"]
         )
 
     # Interactive Voice Q&A Menstrual Tracking Flow
@@ -430,6 +481,26 @@ async def process_voice_message(
             detected_topic="menstrual_basics",
             turn_count=session_ctx["turn_count"],
             cycle_action=action_payload
+        )
+
+    # Siri AI Voice Actions & Personal Context Queries
+    siri_result = handle_siri_action(transcript, session_id, current_user, db)
+    if siri_result:
+        reply_bn, siri_payload, siri_suggestions = siri_result
+        session_memory.add_turn(session_id, transcript, reply_bn)
+        session_ctx = session_memory.get_session_context(session_id)
+        audio_b64 = await text_to_speech_base64(reply_bn)
+        return VoiceResponse(
+            transcript=transcript,
+            reply_text=reply_bn,
+            audio_base64=audio_b64,
+            citations=[],
+            risk_level="none",
+            session_id=session_id,
+            suggestions=siri_suggestions,
+            detected_topic=session_ctx["last_topic"],
+            turn_count=session_ctx["turn_count"],
+            siri_action=siri_payload
         )
 
     # Multi-turn context memory

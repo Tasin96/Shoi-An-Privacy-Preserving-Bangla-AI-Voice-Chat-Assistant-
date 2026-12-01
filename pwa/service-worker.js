@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shoi-cache-v4';
+const CACHE_NAME = 'shoi-cache-v5';
 const ASSETS = [
   '/',
   '/pwa/index.html',

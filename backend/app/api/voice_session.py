@@ -2,6 +2,7 @@ import uuid
 import hashlib
 import secrets
 import json
+import asyncio
 from datetime import datetime, timezone, timedelta, date
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Request
@@ -145,7 +146,12 @@ async def transcribe_private_voice(
                     detail="অডিও ফাইলটি খালি ছিল"
                 )
             # In-memory ASR (audio immediately discarded)
-            transcript, _ = transcribe_audio(audio_bytes, audio_file.filename or "recording.wav")
+            transcript, _ = await asyncio.to_thread(
+                transcribe_audio,
+                audio_bytes,
+                audio_file.filename or "recording.wav",
+                audio_file.content_type,
+            )
         elif direct_transcript:
             transcript = direct_transcript.strip()
 

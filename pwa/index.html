@@ -29,6 +29,9 @@
         </div>
       </div>
       <div class="header-actions">
+        <button id="siriHeaderBtn" class="siri-header-btn" title="সই সিরি AI চালু করুন">
+          <span class="siri-mini-dot"></span> সিরি AI
+        </button>
         <button id="panicCamouflageBtn" class="decoy-trigger-btn" title="তাত্ক্ষণিক গোপন মোড (Camouflage)">
           🛡️ গোপন মোড
         </button>
@@ -38,6 +41,9 @@
       </div>
     </header>
 
+    <!-- Apple Intelligence Siri Edge Glow -->
+    <div id="siriEdgeGlow" class="siri-edge-glow" aria-hidden="true"></div>
+
     <!-- Main Screens Container -->
     <main class="content-area">
       <!-- 1. Voice Screen (Default) -->
@@ -45,11 +51,12 @@
         <div class="voice-hero">
           <div class="voice-status-pill" id="voiceStatus">
             <span class="status-dot"></span>
-            <span id="voiceStatusText">কথা বলতে বোতামে চাপ দিন</span>
+            <span id="voiceStatusText">কথা বলতে বোতামটি চেপে ধরে রাখুন</span>
           </div>
 
-          <!-- Big Animated Microphone Button with Sound Equalizer -->
-          <div class="mic-container">
+          <!-- Big Animated Hold-to-Talk Siri Microphone Orb -->
+          <div class="mic-container" id="micContainer">
+            <div class="siri-aura-ring" id="siriAuraRing"></div>
             <div class="mic-wave" id="micWave"></div>
             <div class="audio-equalizer" id="audioEqualizer" style="display: none;">
               <span class="eq-bar bar1"></span>
@@ -57,11 +64,12 @@
               <span class="eq-bar bar3"></span>
               <span class="eq-bar bar4"></span>
             </div>
-            <button id="micBtn" class="big-mic-button" aria-label="কথা বলুন">
+            <button id="micBtn" class="big-mic-button" aria-label="চেপে ধরে কথা বলুন" title="চেপে ধরে কথা বলুন, ছেড়ে দিলে উত্তর পাবেন">
               <span class="mic-icon" id="micIcon">🎙️</span>
             </button>
           </div>
-          <p class="mic-instruction" id="micInstruction">মাঝের বোতামটি চেপে আপনার প্রশ্ন বলুন</p>
+          <div id="micHoldTimer" class="mic-hold-timer" style="display: none;">00:00</div>
+          <p class="mic-instruction" id="micInstruction">বোতামটি চেপে ধরে বলুন • ছেড়ে দিলেই সই উত্তর দেবে</p>
         </div>
 
         <!-- Audio Player Indicator -->
@@ -81,8 +89,10 @@
               <button id="replayVoiceBtn" class="replay-btn" title="পুনরায় শুনুন">🔊 শুনুন</button>
             </div>
           </div>
+          <div id="voiceSiriActionCard" class="siri-action-card" style="display: none;"></div>
           <p class="response-text" id="responseText"></p>
           <div class="citations-container" id="citationsContainer" style="display: none;"></div>
+          <div id="voiceSuggestionsRow" class="voice-suggestions-row" style="display: none;"></div>
 
           <!-- Interactive Voice Q&A Cycle Tracking Action Box -->
           <div id="voiceCycleActionBox" class="voice-cycle-action-box" style="display: none;">
@@ -505,6 +515,75 @@
         </div>
       </section>
     </main>
+
+    <!-- Floating iPhone Siri AI Orb Launcher -->
+    <button id="siriFloatingBtn" class="siri-floating-btn" title="সই সিরি AI সহকারী খুলুন" aria-label="সই সিরি AI">
+      <span class="siri-floating-plasma"></span>
+      <span class="siri-floating-core">✨</span>
+    </button>
+
+    <!-- iPhone Siri AI Overlay Sheet -->
+    <div id="siriOverlay" class="siri-overlay" style="display: none;" role="dialog" aria-modal="true" aria-label="সই সিরি AI">
+      <div class="siri-sheet">
+        <div class="siri-sheet-header">
+          <div class="siri-brand">
+            <span class="siri-brand-orb"></span>
+            <div>
+              <div class="siri-brand-title">সই সিরি AI</div>
+              <div id="siriStatusLabel" class="siri-brand-sub">বোতাম চেপে ধরে কথা বলুন</div>
+            </div>
+          </div>
+          <div class="siri-sheet-controls">
+            <button id="siriWakeToggleBtn" class="siri-chip-btn" title="হ্যান্ডস-ফ্রি 'হ্যালো সই' ওয়েক মোড">🗣️ হ্যালো সই</button>
+            <button id="siriTypeToggleBtn" class="siri-chip-btn" title="লিখে সিরিকে জিজ্ঞাসা করুন">⌨️ লিখুন</button>
+            <button id="closeSiriBtn" class="siri-close-btn" aria-label="বন্ধ করুন">✕</button>
+          </div>
+        </div>
+
+        <div class="siri-sheet-body">
+          <div id="siriTranscriptBox" class="siri-transcript-box" style="display: none;">
+            <span class="siri-transcript-label">আপনি বলেছেন</span>
+            <p id="siriTranscriptText"></p>
+          </div>
+
+          <div id="siriResponseBox" class="siri-response-box">
+            <div class="siri-response-top">
+              <span class="siri-reply-badge">✨ সই সিরি</span>
+              <button id="siriReplayBtn" class="siri-replay-btn" style="display: none;">🔊 শুনুন</button>
+            </div>
+            <div id="siriActionCard" class="siri-action-card dark" style="display: none;"></div>
+            <p id="siriResponseText" class="siri-response-text">হ্যালো আপু! নিচের গোল সিরি বোতামটি চেপে ধরে প্রশ্ন করুন বা অ্যাপ নিয়ন্ত্রণ করুন—ছেড়ে দিলেই আমি উত্তর দেব।</p>
+            <div id="siriCycleActions" class="siri-cycle-actions" style="display: none;">
+              <button id="siriCycleYesBtn" class="siri-confirm-yes">✓ হ্যাঁ, সংরক্ষণ</button>
+              <button id="siriCycleNoBtn" class="siri-confirm-no">✕ বাতিল</button>
+            </div>
+            <div id="siriEmergencyBox" class="siri-emergency-box" style="display: none;">
+              <a href="tel:999" class="siri-call-btn">📞 ৯৯৯ জরুরি সেবা</a>
+              <a href="tel:109" class="siri-call-btn secondary">📞 ১০৯ নারী সহায়তা</a>
+            </div>
+          </div>
+
+          <div id="siriSuggestions" class="siri-suggestions"></div>
+
+          <div id="siriTypeBar" class="siri-type-bar" style="display: none;">
+            <input type="text" id="siriTypeInput" placeholder="সিরিকে লিখে বলুন (যেমন: আমার পরবর্তী পিরিয়ড কবে?)..." />
+            <button id="siriTypeSendBtn" class="siri-type-send">পাঠান</button>
+          </div>
+        </div>
+
+        <div class="siri-orb-dock">
+          <div class="siri-orb-wrap" id="siriOrbWrap">
+            <div class="siri-orb-glow"></div>
+            <button id="siriHoldBtn" class="siri-hold-orb" aria-label="সিরি বোতাম চেপে ধরে কথা বলুন">
+              <span class="siri-orb-plasma"></span>
+              <span class="siri-orb-inner" id="siriOrbInner">🎙️</span>
+            </button>
+          </div>
+          <div id="siriHoldTimer" class="siri-hold-timer" style="display: none;">00:00</div>
+          <p id="siriHoldHint" class="siri-hold-hint">চেপে ধরে কথা বলুন • ছেড়ে দিলে উত্তর</p>
+        </div>
+      </div>
+    </div>
 
     <!-- Bottom Navigation Bar -->
     <nav class="bottom-nav">
