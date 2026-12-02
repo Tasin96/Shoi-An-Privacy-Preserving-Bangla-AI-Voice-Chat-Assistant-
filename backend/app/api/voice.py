@@ -13,10 +13,9 @@ from app.models.tracker import PeriodLog
 from app.models.patient_memory import PatientMemory
 from app.api.deps import get_optional_user
 from app.schemas.chat import VoiceResponse
-from app.services.asr import transcribe_audio
-from app.services.crisis_detector import detect_crisis
+from app.services.asr import transcribe_audio, _postprocess_bangla_transcript
+from app.services.crisis_detector import detect_crisis, classify_clinical_safety
 from app.services.llm import llm_service
-from app.services.siri_actions import handle_siri_action
 from app.services.tts import text_to_speech_base64
 from app.services.session_memory import session_memory
 from app.services.voice_extraction_engine import parse_bangla_date_reference
@@ -356,7 +355,7 @@ def generate_voice_suggestions(topic: Optional[str], text: str) -> list[str]:
 
 @router.get("/capabilities")
 def get_voice_capabilities():
-    """Returns server voice pipeline capabilities for client hold-to-talk and Siri AI coordination."""
+    """Returns server voice pipeline capabilities for client hold-to-talk voice input."""
     import importlib.util
     from app.config import settings
     has_local_whisper = (
@@ -366,8 +365,8 @@ def get_voice_capabilities():
     has_cloud_asr = bool(settings.GEMINI_API_KEY or settings.OPENAI_API_KEY)
     return {
         "asr_available": has_local_whisper or has_cloud_asr,
-        "tts_engine": getattr(settings, "TTS_ENGINE", "gtts"),
-        "siri_ai": True,
+        "tts_engine": getattr(settings, "TTS_ENGINE", "edge-tts"),
+        "sweet_voice": getattr(settings, "BANGLA_VOICE", "bn-BD-NabanitaNeural"),
         "hold_to_talk": True,
     }
 
@@ -377,6 +376,7 @@ async def process_voice_message(
     request: Request,
     audio_file: Optional[UploadFile] = File(None),
     direct_transcript: Optional[str] = Form(None),
+    speech_hint: Optional[str] = Form(None),
     session_id_form: Optional[str] = Form(None, alias="session_id"),
     current_user: Optional[User] = Depends(get_optional_user),
     db: Session = Depends(get_db)
@@ -384,11 +384,10 @@ async def process_voice_message(
     """
     Voice-first pipeline for low-literacy rural women:
     1. Supports audio file upload (WAV/OGG/M4A/WebM/MP4) OR form transcript OR JSON body
-    2. ASR transcribes to Bangla (audio destroyed immediately)
-    3. Safety crisis evaluation before command execution
+    2. ASR transcribes to Bangla with WAV conditioning & phonetic cleanup (audio destroyed immediately)
+    3. Safety crisis & acute obstetric emergency evaluation before secondary flows
     4. Interactive Voice Q&A for menstrual cycle tracking & confirmations
-    5. Siri AI voice navigation, personal context queries, and app/privacy controls
-    6. RAG retrieval + LLM + Neural Bangla TTS response
+    5. RAG retrieval + LLM + sweet neural Bangla TTS response
     """
     transcript = ""
     session_id = request.headers.get("x-session-id") or session_id_form or ""
@@ -399,7 +398,7 @@ async def process_voice_message(
         try:
             body = await request.json()
             transcript = body.get("direct_transcript") or body.get("message") or body.get("text") or body.get("query") or ""
-            transcript = transcript.strip()
+            transcript = _postprocess_bangla_transcript(transcript)
             if not session_id and body.get("session_id"):
                 session_id = body.get("session_id")
         except Exception:
@@ -421,9 +420,10 @@ async def process_voice_message(
                 audio_bytes,
                 audio_file.filename or "recording.wav",
                 audio_file.content_type,
+                speech_hint,
             )
         elif direct_transcript:
-            transcript = direct_transcript.strip()
+            transcript = _postprocess_bangla_transcript(direct_transcript)
 
     if not transcript:
         fallback_msg = "দুঃখিত আপু, আপনার কথাটি স্পষ্ট শুনতে পাইনি। বোতামটি চেপে ধরে আবার বলবেন কি?"
@@ -437,9 +437,10 @@ async def process_voice_message(
             session_id=session_id
         )
 
-    # Safety Guardrail FIRST: Never execute Siri navigation/controls if self-harm crisis is present
+    # Safety Guardrail FIRST: Never execute secondary flows if self-harm or obstetric emergency is present
     safety_check = detect_crisis(transcript)
-    if safety_check.risk_level == "high":
+    clinical_safety = classify_clinical_safety(transcript)
+    if safety_check.risk_level == "high" or clinical_safety == "OBSTETRIC_EMERGENCY":
         history = session_memory.get_history(session_id)
         chat_resp = await llm_service.generate_response(message=transcript, history=history)
         session_memory.add_turn(session_id, transcript, chat_resp.reply)
@@ -477,26 +478,6 @@ async def process_voice_message(
             detected_topic="menstrual_basics",
             turn_count=session_ctx["turn_count"],
             cycle_action=action_payload
-        )
-
-    # Siri AI Voice Actions & Personal Context Queries
-    siri_result = handle_siri_action(transcript, session_id, current_user, db)
-    if siri_result:
-        reply_bn, siri_payload, siri_suggestions = siri_result
-        session_memory.add_turn(session_id, transcript, reply_bn)
-        session_ctx = session_memory.get_session_context(session_id)
-        audio_b64 = await text_to_speech_base64(reply_bn)
-        return VoiceResponse(
-            transcript=transcript,
-            reply_text=reply_bn,
-            audio_base64=audio_b64,
-            citations=[],
-            risk_level="none",
-            session_id=session_id,
-            suggestions=siri_suggestions,
-            detected_topic=session_ctx["last_topic"],
-            turn_count=session_ctx["turn_count"],
-            siri_action=siri_payload
         )
 
     # Multi-turn context memory

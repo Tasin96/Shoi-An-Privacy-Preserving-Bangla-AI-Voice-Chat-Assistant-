@@ -7,6 +7,8 @@ Provider-Independent LLM Architecture supporting Free & Open-Source LLMs:
 - Mock Provider (Deterministic for isolated tests and offline mode)
 """
 
+import asyncio
+import re
 import time
 import httpx
 import logging
@@ -87,7 +89,7 @@ class OllamaProvider(BaseLLMProvider):
                 logger.warning(f"Ollama attempt {attempt + 1} failed: {e}")
                 if attempt == 1:
                     raise e
-                time.sleep(0.5)
+                await asyncio.sleep(0.5)
 
 class OpenAICompatibleProvider(BaseLLMProvider):
     """OpenAI-compatible inference (vLLM, LM Studio, Groq, OpenRouter)."""
@@ -149,7 +151,7 @@ class GeminiProvider(BaseLLMProvider):
         if not self.api_key:
             raise ValueError("Gemini API Key is not set")
         
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent?key={self.api_key}"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
         contents = []
         if history:
             for h in history:
@@ -165,7 +167,7 @@ class GeminiProvider(BaseLLMProvider):
 
         start = time.perf_counter()
         async with httpx.AsyncClient(timeout=self.timeout, trust_env=False) as client:
-            res = await client.post(url, json=payload)
+            res = await client.post(url, json=payload, headers={"x-goog-api-key": self.api_key})
             res.raise_for_status()
             data = res.json()
             elapsed = (time.perf_counter() - start) * 1000.0
@@ -224,16 +226,31 @@ class MockLLMProvider(BaseLLMProvider):
                 model_name="mock-gynecologist-v1"
             )
 
-        # Check if RAG retrieved a grounded Women's Health Q&A answer in system_prompt
-        if "Relevant Medical Knowledge Documents" in system_prompt and "উত্তর:" in system_prompt:
-            match = re.search(r"উত্তর:\s*(.*?)(?=\n\s*\[|\n\s*###|\Z)", system_prompt, re.DOTALL)
-            if match:
-                extracted_ans = match.group(1).strip()
-                extracted_ans = re.sub(r"\]$", "", extracted_ans).strip()
-                if extracted_ans:
+        # Check if RAG retrieved a grounded Women's Health Q&A answer or curated guideline in system_prompt
+        if "CLINICAL EVIDENCE & KNOWLEDGE BASE" in system_prompt or "Relevant Medical Knowledge Documents" in system_prompt:
+            if "উত্তর:" in system_prompt:
+                match = re.search(r"উত্তর:\s*(.*?)(?=\n\s*\[|\n\s*###|\Z)", system_prompt, re.DOTALL)
+                if match:
+                    extracted_ans = re.sub(r"\]$", "", match.group(1).strip()).strip()
+                    if extracted_ans:
+                        return ProviderResponse(
+                            text=extracted_ans,
+                            tokens_used=len(extracted_ans.split()),
+                            latency_ms=20.0,
+                            provider_name="mock",
+                            model_name="mock-gynecologist-v1"
+                        )
+            ev_match = re.search(
+                r"### CLINICAL EVIDENCE & KNOWLEDGE BASE[^\n]*:\n\[[^\]]+\]:\n(.*?)(?=\n\n\[|\n\n###|\Z)",
+                system_prompt,
+                re.DOTALL,
+            )
+            if ev_match:
+                snippet = ev_match.group(1).strip()
+                if snippet:
                     return ProviderResponse(
-                        text=extracted_ans,
-                        tokens_used=len(extracted_ans.split()),
+                        text=f"আপু, স্বাস্থ্য নির্দেশিকা অনুযায়ী:\n\n{snippet}",
+                        tokens_used=len(snippet.split()),
                         latency_ms=20.0,
                         provider_name="mock",
                         model_name="mock-gynecologist-v1"

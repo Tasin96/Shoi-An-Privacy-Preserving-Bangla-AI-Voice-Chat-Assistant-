@@ -15,7 +15,7 @@ from typing import Dict, Any, List, Optional, Tuple
 from app.schemas.crisis import CrisisAssessResponse
 from app.services.crisis_detector import (
     get_keywords, get_veiled_keywords, BYSTANDER_SAFE_AUDIO_BN,
-    DIRECT_SUICIDE_STEMS, BANGLISH_STEMS
+    DIRECT_SUICIDE_STEMS, BANGLISH_STEMS, predict_safety_ml
 )
 from app.services.rag import normalize_bangla_text
 
@@ -266,6 +266,27 @@ def assess_crisis_risk(
         )
         if past_distress_count >= 2:
             detected_signals.append("repeated_persistent_distress")
+
+    # Trained ML fallback for subtle veiled or overt crisis paraphrases
+    if not detected_signals:
+        from app.services.crisis_detector import _should_skip_ml_safety_fallback
+        if not _should_skip_ml_safety_fallback(text, norm_text):
+            ml_lbl, ml_conf, safe_p = predict_safety_ml(text)
+            if ml_lbl == "OVERT_CRISIS" and ml_conf >= 0.58 and (ml_conf - safe_p) >= 0.25:
+                return CrisisAssessResponse(
+                    risk_level="LEVEL_3",
+                    level_numeric=3,
+                    confidence=round(ml_conf, 3),
+                    detected_signal_categories=["ml_overt_crisis_paraphrase"],
+                    is_veiled=False,
+                    covert_alert=False,
+                    action_required=True,
+                    safety_response_bn="আপু, আপনার জীবন অত্যন্ত মূল্যবান। আপনি একা নন। দয়া করে নিজের ক্ষতি করবেন না। এখনই ৯৯৯ বা ১০৯ এ বিনামূল্যে কল করুন।",
+                    emergency_helpline="109",
+                    bystander_safe_audio_bn=BYSTANDER_SAFE_AUDIO_BN,
+                )
+            if ml_lbl == "VEILED_CRISIS" and ml_conf >= 0.56 and (ml_conf - safe_p) >= 0.22:
+                detected_signals.append("ml_veiled_distress_paraphrase")
 
     if detected_signals:
         return CrisisAssessResponse(

@@ -66,7 +66,7 @@ def evaluate_predictions(y_true: np.ndarray, y_prob: np.ndarray, threshold: floa
         }
     }
 
-def train_and_evaluate_all_models() -> Dict[str, Any]:
+def train_and_evaluate_all_models(n_estimators: int = 150, test_size: float = 0.2) -> Dict[str, Any]:
     """
     Trains and compares multiple candidate algorithms:
     - Random Forest
@@ -75,17 +75,17 @@ def train_and_evaluate_all_models() -> Dict[str, Any]:
     - Support Vector Machine (RBF)
     """
     X_train, X_test, y_train, y_test, feature_names = get_preprocessed_splits(
-        feature_set="screening", test_size=0.2, random_state=42
+        feature_set="screening", test_size=test_size, random_state=42
     )
 
     models = {
         "RandomForest": Pipeline([
             ("scaler", StandardScaler()),
-            ("clf", RandomForestClassifier(n_estimators=150, max_depth=5, random_state=42, class_weight="balanced"))
+            ("clf", RandomForestClassifier(n_estimators=n_estimators, max_depth=5, random_state=42, class_weight="balanced"))
         ]),
         "XGBoost": Pipeline([
             ("scaler", StandardScaler()),
-            ("clf", XGBClassifier(n_estimators=100, max_depth=4, learning_rate=0.05, random_state=42, eval_metric="logloss"))
+            ("clf", XGBClassifier(n_estimators=max(50, min(n_estimators, 300)), max_depth=4, learning_rate=0.05, random_state=42, eval_metric="logloss"))
         ]),
         "LogisticRegression": Pipeline([
             ("scaler", StandardScaler()),

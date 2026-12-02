@@ -14,6 +14,13 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   bool _isLoading = false;
 
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.redAccent),
+    );
+  }
+
   Future<void> _startAnonymously() async {
     setState(() => _isLoading = true);
     try {
@@ -22,20 +29,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         'language': 'bn'
       });
       if (res.statusCode == 200) {
-        final data = jsonDecode(utf8.decode(res.bodyBytes));
+        final data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
         final token = data['access_token'] as String?;
         if (token != null && token.isNotEmpty) {
           await ShoiApiClient.setToken(token);
-        }
-        if (mounted) {
+          if (!mounted) return;
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(builder: (_) => const MainNavigationHolder()),
           );
+          return;
         }
+        _showError('সেশন টোকেন পাওয়া যায়নি, আবার চেষ্টা করুন।');
+      } else {
+        _showError('সার্ভার থেকে প্রবেশ করা যায়নি (${res.statusCode})।');
       }
-    } catch (_) {}
-    setState(() => _isLoading = false);
+    } catch (_) {
+      _showError('ইন্টারনেট বা সার্ভার সংযোগ পাওয়া যাচ্ছে না।');
+    }
+    if (mounted) {
+      setState(() => _isLoading = false);
+    }
   }
 
   @override

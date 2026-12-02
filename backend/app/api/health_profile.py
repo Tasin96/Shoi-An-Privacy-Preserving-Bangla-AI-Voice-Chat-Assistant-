@@ -1,9 +1,9 @@
 import json
 from datetime import datetime, timezone
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any, List, Literal
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.db.session import get_db
 from app.models.user import User
@@ -17,16 +17,16 @@ router = APIRouter(prefix="/profile", tags=["Longitudinal Patient Health Profile
 
 class ProfileUpdateRequest(BaseModel):
     full_name: Optional[str] = None
-    age: Optional[int] = None
-    height_cm: Optional[float] = None
-    weight_kg: Optional[float] = None
+    age: Optional[int] = Field(None, ge=10, le=100)
+    height_cm: Optional[float] = Field(None, ge=80, le=240)
+    weight_kg: Optional[float] = Field(None, ge=20, le=250)
     blood_group: Optional[str] = None
     emergency_contact: Optional[str] = None
     known_allergies: Optional[str] = None
     baseline_summary: Optional[str] = None
 
 class ConsentUpdateRequest(BaseModel):
-    consent_type: str  # data_retention, conversation_history, doctor_sharing, research
+    consent_type: Literal["data_retention", "conversation_history", "doctor_sharing", "research"]
     is_granted: bool
 
 @router.get("/me")

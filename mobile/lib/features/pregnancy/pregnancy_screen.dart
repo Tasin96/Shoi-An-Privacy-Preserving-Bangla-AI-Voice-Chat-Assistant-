@@ -13,6 +13,7 @@ class PregnancyScreen extends StatefulWidget {
 class _PregnancyScreenState extends State<PregnancyScreen> {
   DateTime _lmp = DateTime.now().subtract(const Duration(days: 60));
   Map<String, dynamic>? _status;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -20,31 +21,54 @@ class _PregnancyScreenState extends State<PregnancyScreen> {
     _fetchTimeline();
   }
 
+  void _showSnack(String message, {bool isError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? Colors.redAccent : null,
+      ),
+    );
+  }
+
   Future<void> _fetchTimeline() async {
     try {
       final res = await ShoiApiClient.get('/preg/timeline');
+      if (!mounted) return;
       if (res.statusCode == 200) {
+        final decoded = jsonDecode(utf8.decode(res.bodyBytes));
         setState(() {
-          _status = jsonDecode(utf8.decode(res.bodyBytes));
+          _status = decoded is Map<String, dynamic> ? decoded : null;
         });
       }
     } catch (_) {}
   }
 
   Future<void> _saveLmp() async {
+    setState(() => _isSaving = true);
     final dateStr = "${_lmp.year}-${_lmp.month.toString().padLeft(2, '0')}-${_lmp.day.toString().padLeft(2, '0')}";
     try {
       final res = await ShoiApiClient.post('/preg/start', {'lmp_date': dateStr});
+      if (!mounted) return;
       if (res.statusCode == 200) {
+        final decoded = jsonDecode(utf8.decode(res.bodyBytes));
         setState(() {
-          _status = jsonDecode(utf8.decode(res.bodyBytes));
+          _status = decoded is Map<String, dynamic> ? decoded : null;
         });
+        _showSnack('গর্ভকালের তথ্য সফলভাবে হালনাগাদ হয়েছে।');
+      } else {
+        _showSnack('তথ্য সংরক্ষণ করা যায়নি (${res.statusCode})।', isError: true);
       }
-    } catch (_) {}
+    } catch (_) {
+      _showSnack('সার্ভারের সাথে সংযোগ করা যায়নি।', isError: true);
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final milestone = _status?['current_milestone'] as Map<String, dynamic>?;
     return Scaffold(
       appBar: AppBar(title: const Text('🤰 গর্ভকালীন যত্ন')),
       body: ListView(
@@ -70,7 +94,7 @@ class _PregnancyScreenState extends State<PregnancyScreen> {
                             firstDate: DateTime.now().subtract(const Duration(days: 300)),
                             lastDate: DateTime.now(),
                           );
-                          if (picked != null) setState(() => _lmp = picked);
+                          if (picked != null && mounted) setState(() => _lmp = picked);
                         },
                         child: const Text('তারিখ বাছুন'),
                       ),
@@ -80,15 +104,15 @@ class _PregnancyScreenState extends State<PregnancyScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: _saveLmp,
-                      child: const Text('গর্ভকাল হিসাব করুন'),
+                      onPressed: _isSaving ? null : _saveLmp,
+                      child: Text(_isSaving ? 'হিসাব হচ্ছে...' : 'গর্ভকাল হিসাব করুন'),
                     ),
                   )
                 ],
               ),
             ),
           ),
-          if (_status != null) ...[
+          if (_status != null && milestone != null) ...[
             const SizedBox(height: 16),
             Card(
               color: ShoiTheme.primaryLight,
@@ -96,8 +120,8 @@ class _PregnancyScreenState extends State<PregnancyScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    Text('বর্তমান বয়স: ${_status!['gestational_weeks']} সপ্তাহ', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                    Text('ত্রৈমাসিক: ${_status!['current_trimester']}ম | সম্ভাব্য প্রসব: ${_status!['edd']}'),
+                    Text('বর্তমান বয়স: ${_status!['gestational_weeks'] ?? ''} সপ্তাহ', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    Text('ত্রৈমাসিক: ${_status!['current_trimester'] ?? ''}ম | সম্ভাব্য প্রসব: ${_status!['edd'] ?? ''}'),
                   ],
                 ),
               ),
@@ -109,11 +133,11 @@ class _PregnancyScreenState extends State<PregnancyScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('শিশুর আকার: ${_status!['current_milestone']['baby_size_bn']}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    Text('শিশুর আকার: ${milestone['baby_size_bn'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
-                    Text(_status!['current_milestone']['development_summary_bn']),
+                    Text((milestone['development_summary_bn'] as String?) ?? ''),
                     const SizedBox(height: 8),
-                    Text(_status!['current_milestone']['maternal_changes_bn']),
+                    Text((milestone['maternal_changes_bn'] as String?) ?? ''),
                   ],
                 ),
               ),
@@ -128,7 +152,7 @@ class _PregnancyScreenState extends State<PregnancyScreen> {
                   children: [
                     const Text('⚠️ ৫টি মারাত্মক বিপদচিহ্ন', style: TextStyle(fontWeight: FontWeight.bold, color: ShoiTheme.emergencyColor)),
                     const SizedBox(height: 8),
-                    ...?(_status!['current_milestone']['urgent_warning_signs_bn'] as List?)?.map((s) => Text('• $s')),
+                    ...?(milestone['urgent_warning_signs_bn'] as List?)?.map((s) => Text('• $s')),
                   ],
                 ),
               ),

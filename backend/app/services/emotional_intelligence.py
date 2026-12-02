@@ -1,6 +1,34 @@
+import os
 import re
 from typing import Optional, Dict, Any
-from app.services.rag import normalize_bangla_text
+
+import joblib
+import numpy as np
+
+from app.services.rag import normalize_bangla_text, stem_bangla_token
+
+_EI_MODEL_BUNDLE = None
+_EI_MODEL_PATH = os.path.join(
+    os.path.dirname(__file__), "..", "..", "ml", "emotional", "model.joblib"
+)
+
+
+def _get_ei_model():
+    global _EI_MODEL_BUNDLE
+    if _EI_MODEL_BUNDLE is None and os.path.exists(_EI_MODEL_PATH):
+        try:
+            _EI_MODEL_BUNDLE = joblib.load(_EI_MODEL_PATH)
+        except Exception as e:
+            print(f"[EI] Could not load trained model: {e}")
+            _EI_MODEL_BUNDLE = False
+    return _EI_MODEL_BUNDLE if _EI_MODEL_BUNDLE else None
+
+
+def _preprocess_ei_query(text: str) -> str:
+    norm = normalize_bangla_text(text.lower())
+    for p in "।,?!:;\"'()[]{}<>-/\\":
+        norm = norm.replace(p, " ")
+    return " ".join(stem_bangla_token(t) for t in norm.split() if t.strip())
 
 # Comprehensive Female Emotional Distress & Root-Cause Matrix
 EMOTIONAL_CAUSES = {
@@ -233,22 +261,69 @@ EMOTIONAL_CAUSES = {
 
 def analyze_female_emotion(text: str) -> Optional[Dict[str, Any]]:
     """
-    Analyzes user text across 13 core domains of female emotional distress in Bangladesh,
-    identifying root causes and providing contextually tailored motivational stories & advice.
+    Hybrid Cause-Aware Emotional Intelligence Engine:
+    - Layer 1: High-precision pattern taxonomy across 13 distress domains
+    - Layer 2: Calibrated ML TF-IDF classifier for unseen dialects/paraphrases (with neutral clinical gating)
     """
     if not text:
         return None
 
     norm = normalize_bangla_text(text.lower())
 
+    # Layer 1: Deterministic expert patterns
     for cause_key, cause_data in EMOTIONAL_CAUSES.items():
         if re.search(cause_data["pattern"], norm, re.IGNORECASE):
             return {
                 "cause_key": cause_key,
                 "category_name": cause_data["category_name"],
                 "story": cause_data["story"],
-                "advice": cause_data["advice"]
+                "advice": cause_data["advice"],
             }
+
+    # Prevent pure clinical Q&A, physical pain, casual banter, or tracker commands from triggering emotional stories via ML fallback
+    clinical_question_guard = bool(
+        re.search(
+            r"(?:লক্ষণ|কারণ|কেন\s*হয়|চিকিৎসা|ওষুধ|ডোজ|টেস্ট|খাদ্যতালিকা|ডায়েট|ভিটামিন|কত\s*দিন|"
+            r"ব্যথা|যন্ত্রণা|চাবা|কামড়া|জ্বালাপোড়া|রক্তপাত|স্রাব|পিরিয়ড|মাসিক|গর্ভ|পিসিওএস|জ্বর|"
+            r"সুখবর|রান্না|কৌতুক|বাতিল|সংরক্ষণ|ক্যালেন্ডার|খাবার|গ্যাস|এসিডিটি)",
+            norm,
+        )
+        and not re.search(r"(?:কান্না|মন\s*(?:খারাপ|ভার)|খোঁটা|খোঁচা|অপমান|হতাশ|নির্যাতন|ধোঁকা|অবহেলা)", norm)
+    )
+    if clinical_question_guard:
+        return None
+
+    # Layer 2: Trained local ML model inference
+    bundle = _get_ei_model()
+    if bundle:
+        try:
+            pipeline = bundle["pipeline"]
+            classes = bundle["classes"]
+            threshold = float(bundle.get("threshold", 0.20))
+            neutral_margin = float(bundle.get("neutral_margin", 0.09))
+
+            processed = _preprocess_ei_query(text)
+            probs = pipeline.predict_proba([processed])[0]
+            top_i = int(np.argmax(probs))
+            pred_label = classes[top_i]
+            top_prob = float(probs[top_i])
+            neu_prob = float(probs[classes.index("NEUTRAL_CLINICAL")]) if "NEUTRAL_CLINICAL" in classes else 0.0
+
+            if (
+                pred_label in EMOTIONAL_CAUSES
+                and top_prob >= threshold
+                and (top_prob - neu_prob) >= neutral_margin
+            ):
+                cause_data = EMOTIONAL_CAUSES[pred_label]
+                return {
+                    "cause_key": pred_label,
+                    "category_name": cause_data["category_name"],
+                    "story": cause_data["story"],
+                    "advice": cause_data["advice"],
+                    "ml_confidence": round(top_prob, 3),
+                }
+        except Exception as e:
+            print(f"[EI] ML inference error: {e}")
 
     return None
 

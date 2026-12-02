@@ -29,4 +29,3 @@ class VoiceResponse(BaseModel):
     detected_topic: Optional[str] = None
     turn_count: int = 1
     cycle_action: Optional[Dict[str, Any]] = None
-    siri_action: Optional[Dict[str, Any]] = None

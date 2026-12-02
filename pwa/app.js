@@ -15,7 +15,6 @@ let audioChunks = [];
 let isRecording = false;
 let isHolding = false;
 let holdToken = 0;
-let holdSource = 'main';
 let holdStartedAt = 0;
 let wasSpeakingOnHold = false;
 let discardPendingAudio = false;
@@ -28,9 +27,6 @@ let currentVoiceState = 'idle';
 let voiceMeterCtx = null;
 let voiceMeterRaf = null;
 let holdTimerInterval = null;
-let siriAudioCtx = null;
-let wakeRecognition = null;
-let isWakeWordEnabled = false;
 let serverAsrAvailable = true;
 let toastTimeout = null;
 
@@ -43,7 +39,6 @@ const voiceStatus = document.getElementById('voiceStatus');
 const voiceStatusText = document.getElementById('voiceStatusText');
 const micInstruction = document.getElementById('micInstruction');
 const voiceResponseCard = document.getElementById('voiceResponseCard');
-const voiceSiriActionCard = document.getElementById('voiceSiriActionCard');
 const voiceSuggestionsRow = document.getElementById('voiceSuggestionsRow');
 const userQueryBubble = document.getElementById('userQueryBubble');
 const userQueryText = document.getElementById('userQueryText');
@@ -55,33 +50,6 @@ const emergencyModal = document.getElementById('emergencyModal');
 const audioEqualizer = document.getElementById('audioEqualizer');
 const micIcon = document.getElementById('micIcon');
 const voiceSpeedBtn = document.getElementById('voiceSpeedBtn');
-const siriEdgeGlow = document.getElementById('siriEdgeGlow');
-const siriHeaderBtn = document.getElementById('siriHeaderBtn');
-const siriFloatingBtn = document.getElementById('siriFloatingBtn');
-const siriOverlay = document.getElementById('siriOverlay');
-const closeSiriBtn = document.getElementById('closeSiriBtn');
-const siriStatusLabel = document.getElementById('siriStatusLabel');
-const siriWakeToggleBtn = document.getElementById('siriWakeToggleBtn');
-const siriTypeToggleBtn = document.getElementById('siriTypeToggleBtn');
-const siriTranscriptBox = document.getElementById('siriTranscriptBox');
-const siriTranscriptText = document.getElementById('siriTranscriptText');
-const siriResponseBox = document.getElementById('siriResponseBox');
-const siriReplayBtn = document.getElementById('siriReplayBtn');
-const siriActionCard = document.getElementById('siriActionCard');
-const siriResponseText = document.getElementById('siriResponseText');
-const siriCycleActions = document.getElementById('siriCycleActions');
-const siriCycleYesBtn = document.getElementById('siriCycleYesBtn');
-const siriCycleNoBtn = document.getElementById('siriCycleNoBtn');
-const siriEmergencyBox = document.getElementById('siriEmergencyBox');
-const siriSuggestions = document.getElementById('siriSuggestions');
-const siriTypeBar = document.getElementById('siriTypeBar');
-const siriTypeInput = document.getElementById('siriTypeInput');
-const siriTypeSendBtn = document.getElementById('siriTypeSendBtn');
-const siriOrbWrap = document.getElementById('siriOrbWrap');
-const siriHoldBtn = document.getElementById('siriHoldBtn');
-const siriOrbInner = document.getElementById('siriOrbInner');
-const siriHoldTimer = document.getElementById('siriHoldTimer');
-const siriHoldHint = document.getElementById('siriHoldHint');
 let isSlowSpeed = localStorage.getItem('shoi_slow_voice') === 'true';
 
 // Non-blocking UI Toast
@@ -116,7 +84,7 @@ function escapeHtml(str) {
 
 function applyAudioOutputSettings() {
   if (!audioPlayer) return;
-  audioPlayer.playbackRate = isSlowSpeed ? 0.85 : 1.0;
+  audioPlayer.playbackRate = isSlowSpeed ? 0.88 : 0.98;
   audioPlayer.volume = isEarpieceMode ? 0.35 : 1.0;
   if (isEarpieceMode && earpieceDeviceId && typeof audioPlayer.setSinkId === 'function') {
     audioPlayer.setSinkId(earpieceDeviceId).catch(() => {});
@@ -149,7 +117,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   setupNavigation();
   setupSpeechAndAudioPipeline();
-  setupSiriExperience();
   await ensureAnonymousAuth();
   setupPeriodTracker();
   setupMoodTracker();
@@ -214,6 +181,22 @@ function showUniqueIdAlert(customTitle = null) {
 
 async function ensureAnonymousAuth() {
   let isBrandNew = false;
+
+  if (token && userId) {
+    try {
+      const meRes = await fetch(`${API_BASE}/auth/me`, { headers: getAuthHeaders() });
+      if (meRes.status === 401 || meRes.status === 403) {
+        token = null;
+        userId = null;
+        localStorage.removeItem('shoi_token');
+        localStorage.removeItem('shoi_user_id');
+        localStorage.removeItem('shoi_conv_id');
+      }
+    } catch (e) {
+      console.warn('Auth check offline/skipped:', e);
+    }
+  }
+
   if (!token || !userId) {
     try {
       const res = await fetch(`${API_BASE}/auth/anonymous`, {
@@ -295,37 +278,6 @@ function setupNavigation() {
 }
 
 // 3. Voice Hold-to-Talk & Hybrid Capture Pipeline (MediaRecorder + SpeechRecognition Fallback)
-function playSiriTone(type) {
-  if (isEarpieceMode) return;
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtx) return;
-  try {
-    if (!siriAudioCtx || siriAudioCtx.state === 'closed') {
-      siriAudioCtx = new AudioCtx();
-    }
-    if (siriAudioCtx.state === 'suspended') {
-      siriAudioCtx.resume().catch(() => {});
-    }
-    const now = siriAudioCtx.currentTime;
-    const osc = siriAudioCtx.createOscillator();
-    const gain = siriAudioCtx.createGain();
-    osc.type = 'sine';
-    if (type === 'start') {
-      osc.frequency.setValueAtTime(520, now);
-      osc.frequency.exponentialRampToValueAtTime(780, now + 0.065);
-    } else {
-      osc.frequency.setValueAtTime(680, now);
-      osc.frequency.exponentialRampToValueAtTime(440, now + 0.065);
-    }
-    gain.gain.setValueAtTime(0.05, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
-    osc.connect(gain);
-    gain.connect(siriAudioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.08);
-  } catch (_) {}
-}
-
 function stopAllPlayback() {
   if (audioPlayer) {
     audioPlayer.pause();
@@ -360,17 +312,13 @@ function formatHoldClock(ms) {
   return `${mins}:${secs}`;
 }
 
-function startHoldTimerUI(source) {
+function startHoldTimerUI() {
   stopHoldTimerUI();
   const updateTimer = () => {
     const label = formatHoldClock(Date.now() - holdStartedAt);
     if (micHoldTimer) {
-      micHoldTimer.style.display = source === 'main' ? 'inline-block' : 'none';
+      micHoldTimer.style.display = 'inline-block';
       micHoldTimer.textContent = label;
-    }
-    if (siriHoldTimer) {
-      siriHoldTimer.style.display = source === 'siri' ? 'inline-block' : 'none';
-      siriHoldTimer.textContent = label;
     }
   };
   updateTimer();
@@ -383,16 +331,12 @@ function stopHoldTimerUI() {
     holdTimerInterval = null;
   }
   if (micHoldTimer) micHoldTimer.style.display = 'none';
-  if (siriHoldTimer) siriHoldTimer.style.display = 'none';
 }
 
 function setVoiceLevelCSS(level) {
   const clamped = Math.max(0, Math.min(1, level));
   if (micContainer && micContainer.style && typeof micContainer.style.setProperty === 'function') {
     micContainer.style.setProperty('--voice-level', clamped.toFixed(3));
-  }
-  if (siriOrbWrap && siriOrbWrap.style && typeof siriOrbWrap.style.setProperty === 'function') {
-    siriOrbWrap.style.setProperty('--voice-level', clamped.toFixed(3));
   }
 }
 
@@ -436,9 +380,8 @@ function stopVoiceLevelMeter() {
   }
 }
 
-function setHoldingButtonVisual(active, source) {
-  if (micBtn) micBtn.classList.toggle('holding', active && source === 'main');
-  if (siriHoldBtn) siriHoldBtn.classList.toggle('holding', active && source === 'siri');
+function setHoldingButtonVisual(active) {
+  if (micBtn) micBtn.classList.toggle('holding', active);
 }
 
 function cleanupActiveMediaStream() {
@@ -454,7 +397,7 @@ function startSpeechRecognitionHoldFallback(myToken) {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition) {
     isHolding = false;
-    setHoldingButtonVisual(false, holdSource);
+    setHoldingButtonVisual(false);
     stopHoldTimerUI();
     setVoiceState('idle');
     const chatDrawer = document.getElementById('textChatDrawer');
@@ -488,16 +431,11 @@ function startSpeechRecognitionHoldFallback(myToken) {
       return;
     }
     if (combined) {
-      if (siriTranscriptBox && siriTranscriptText) {
-        siriTranscriptText.textContent = combined;
-        siriTranscriptBox.style.display = 'block';
-      }
       setVoiceState('thinking');
       await sendVoiceQuery(combined);
     } else {
       setVoiceState('idle');
       voiceStatusText.textContent = 'কোনো কথা শোনা যায়নি। বোতাম চেপে ধরে বলুন।';
-      if (siriStatusLabel) siriStatusLabel.textContent = 'কোনো কথা শোনা যায়নি, আবার চেষ্টা করুন';
     }
   };
 
@@ -526,10 +464,6 @@ function startSpeechRecognitionHoldFallback(myToken) {
     const preview = `${speechFinalText} ${speechInterimText}`.trim();
     if (preview && isHolding) {
       voiceStatusText.textContent = `🎙️ "${preview}"`;
-      if (siriTranscriptBox && siriTranscriptText) {
-        siriTranscriptText.textContent = preview;
-        siriTranscriptBox.style.display = 'block';
-      }
     }
   };
 
@@ -537,7 +471,7 @@ function startSpeechRecognitionHoldFallback(myToken) {
     console.warn('SpeechRecognition fallback error:', event.error);
     isRecording = false;
     isHolding = false;
-    setHoldingButtonVisual(false, holdSource);
+    setHoldingButtonVisual(false);
     stopHoldTimerUI();
     if (event.error === 'not-allowed') {
       showToast('মাইক্রোফোন ব্যবহারের অনুমতি দিন।', true);
@@ -548,12 +482,7 @@ function startSpeechRecognitionHoldFallback(myToken) {
   };
 
   sr.onend = () => {
-    if (!isHolding) {
-      submitCapturedSpeech();
-    } else if (isHolding && myToken === holdToken) {
-      // Browser auto-ended mid-hold: finalize or keep UX clean
-      submitCapturedSpeech();
-    }
+    submitCapturedSpeech();
   };
 
   try {
@@ -561,32 +490,28 @@ function startSpeechRecognitionHoldFallback(myToken) {
   } catch (e) {
     console.warn('SpeechRecognition start failed:', e);
     isHolding = false;
-    setHoldingButtonVisual(false, holdSource);
+    setHoldingButtonVisual(false);
     stopHoldTimerUI();
     setVoiceState('idle');
   }
 }
 
-async function startHoldCapture(source) {
+async function startHoldCapture() {
   const myToken = ++holdToken;
   isHolding = true;
-  holdSource = source;
   holdStartedAt = Date.now();
   wasSpeakingOnHold = (currentVoiceState === 'speaking');
   discardPendingAudio = false;
   captureMode = null;
 
-  pauseWakeWordListener();
   stopAllPlayback();
   primeAudioPlayback();
 
   if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {}
-  playSiriTone('start');
-  setHoldingButtonVisual(true, source);
-  startHoldTimerUI(source);
+  setHoldingButtonVisual(true);
+  startHoldTimerUI();
   setVoiceState('listening', 'মাইক চালু হচ্ছে... ধরে থাকুন');
 
-  // Prefer MediaRecorder when getUserMedia + MediaRecorder are supported and server ASR is ready (or on browsers without SpeechRecognition)
   const hasMediaRecorder = Boolean(
     navigator.mediaDevices &&
     typeof navigator.mediaDevices.getUserMedia === 'function' &&
@@ -601,10 +526,11 @@ async function startHoldCapture(source) {
           echoCancellation: true,
           noiseSuppression: true,
           autoGainControl: true,
+          channelCount: 1,
+          sampleRate: 16000,
         }
       });
 
-      // Guard if user already released the button while permission/mic was initializing
       if (!isHolding || myToken !== holdToken) {
         stream.getTracks().forEach(t => t.stop());
         return;
@@ -638,7 +564,6 @@ async function startHoldCapture(source) {
           } else {
             showToast('কথা বলতে বোতামটি চেপে ধরে রাখুন, কথা শেষ হলে ছেড়ে দিন');
           }
-          maybeResumeWakeWordListener();
           return;
         }
 
@@ -649,8 +574,6 @@ async function startHoldCapture(source) {
         if (audioBlob.size < 350) {
           setVoiceState('idle');
           voiceStatusText.textContent = 'কোনো কথা শোনা যায়নি। আবার বোতাম চেপে ধরে বলুন।';
-          if (siriStatusLabel) siriStatusLabel.textContent = 'কোনো কথা শোনা যায়নি, আবার বলুন';
-          maybeResumeWakeWordListener();
           return;
         }
 
@@ -665,7 +588,7 @@ async function startHoldCapture(source) {
         stopHoldTimerUI();
         isRecording = false;
         isHolding = false;
-        setHoldingButtonVisual(false, holdSource);
+        setHoldingButtonVisual(false);
         setVoiceState('idle');
         showToast('অডিও রেকর্ডিংয়ে সমস্যা হয়েছে। আবার চেষ্টা করুন।', true);
       };
@@ -681,7 +604,7 @@ async function startHoldCapture(source) {
 
       if (!window.isSecureContext) {
         isHolding = false;
-        setHoldingButtonVisual(false, source);
+        setHoldingButtonVisual(false);
         stopHoldTimerUI();
         setVoiceState('idle');
         showToast('মাইক্রোফোন ব্যবহারের জন্য HTTPS অথবা localhost প্রয়োজন।', true);
@@ -689,13 +612,12 @@ async function startHoldCapture(source) {
       }
       if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
         isHolding = false;
-        setHoldingButtonVisual(false, source);
+        setHoldingButtonVisual(false);
         stopHoldTimerUI();
         setVoiceState('idle');
         showToast('মাইক্রোফোন ব্যবহারের অনুমতি দিন।', true);
         return;
       }
-      // Fall through to SpeechRecognition fallback
     }
   }
 
@@ -708,11 +630,10 @@ function finishHoldCapture() {
   isHolding = false;
   holdToken++;
 
-  setHoldingButtonVisual(false, holdSource);
+  setHoldingButtonVisual(false);
   stopHoldTimerUI();
   stopVoiceLevelMeter();
   if (navigator.vibrate) try { navigator.vibrate(35); } catch (_) {}
-  playSiriTone('end');
 
   const holdDuration = Date.now() - holdStartedAt;
   discardPendingAudio = (holdDuration < 250);
@@ -742,7 +663,6 @@ function finishHoldCapture() {
     try {
       activeSpeechRecognition.stop();
     } catch (_) {}
-    // Safety net in case onend doesn't fire promptly
     speechFinishTimer = setTimeout(async () => {
       if (!activeSpeechRecognition) return;
       const sr = activeSpeechRecognition;
@@ -759,7 +679,6 @@ function finishHoldCapture() {
     return;
   }
 
-  // Released before capture initialized (e.g., during permission dialog)
   if (wasSpeakingOnHold && holdDuration < 250) {
     setVoiceState('idle');
     voiceStatusText.textContent = 'থামানো হয়েছে — কথা বলতে বোতাম চেপে ধরুন';
@@ -767,7 +686,6 @@ function finishHoldCapture() {
     setVoiceState('idle');
     showToast('কথা বলতে বোতামটি চেপে ধরে রাখুন, তারপর ছেড়ে দিন');
   }
-  maybeResumeWakeWordListener();
 }
 
 function cancelHoldCapture() {
@@ -775,7 +693,7 @@ function cancelHoldCapture() {
   discardPendingAudio = true;
   isHolding = false;
   holdToken++;
-  setHoldingButtonVisual(false, holdSource);
+  setHoldingButtonVisual(false);
   stopHoldTimerUI();
   stopVoiceLevelMeter();
 
@@ -792,7 +710,7 @@ function cancelHoldCapture() {
   setVoiceState('idle');
 }
 
-function attachHoldToTalk(btn, source) {
+function attachHoldToTalk(btn) {
   if (!btn) return;
   let capturedPointerId = null;
   let keyHeld = false;
@@ -809,11 +727,11 @@ function attachHoldToTalk(btn, source) {
     if (typeof btn.setPointerCapture === 'function') {
       try { btn.setPointerCapture(e.pointerId); } catch (_) {}
     }
-    startHoldCapture(source);
+    startHoldCapture();
   });
 
   const handleRelease = (e) => {
-    if (!isHolding || holdSource !== source) return;
+    if (!isHolding) return;
     if (capturedPointerId !== null && e.pointerId !== undefined && e.pointerId !== capturedPointerId) {
       return;
     }
@@ -837,7 +755,7 @@ function attachHoldToTalk(btn, source) {
       e.preventDefault();
       if (isHolding) return;
       keyHeld = true;
-      startHoldCapture(source);
+      startHoldCapture();
     }
   });
 
@@ -851,9 +769,8 @@ function attachHoldToTalk(btn, source) {
 }
 
 function setupSpeechAndAudioPipeline() {
-  // Attach unified Hold-to-Talk handlers to Main Mic Orb and Siri AI Orb
-  attachHoldToTalk(micBtn, 'main');
-  attachHoldToTalk(siriHoldBtn, 'siri');
+  // Attach unified Hold-to-Talk handlers to Main Mic Button
+  attachHoldToTalk(micBtn);
 
   // Global release safety nets if pointer escapes outside window
   window.addEventListener('pointerup', () => {
@@ -868,13 +785,6 @@ function setupSpeechAndAudioPipeline() {
     primeAudioPlayback();
     toggleVoiceReplay();
   });
-
-  if (siriReplayBtn) {
-    siriReplayBtn.addEventListener('click', () => {
-      primeAudioPlayback();
-      toggleVoiceReplay();
-    });
-  }
 
   // Context-Aware Text Chat & Memory Manager Integration
   const toggleBtn = document.getElementById('toggleTextChatBtn');
@@ -1168,7 +1078,7 @@ function setupVoiceSpeedToggle() {
       localStorage.setItem('shoi_slow_voice', isSlowSpeed);
       updateVoiceSpeedUI();
       if (audioPlayer) {
-        audioPlayer.playbackRate = isSlowSpeed ? 0.85 : 1.0;
+        audioPlayer.playbackRate = isSlowSpeed ? 0.88 : 0.98;
       }
       showToast(isSlowSpeed ? '🐢 ধীরগতির কণ্ঠস্বর চালু করা হয়েছে' : '🔊 স্বাভাবিক কণ্ঠস্বর চালু করা হয়েছে');
     });
@@ -1187,13 +1097,6 @@ function setVoiceState(state, customStatus = null) {
   if (micContainer) {
     micContainer.className = 'mic-container ' + state;
   }
-  if (siriOrbWrap) {
-    siriOrbWrap.className = 'siri-orb-wrap ' + state;
-  }
-  if (siriEdgeGlow) {
-    siriEdgeGlow.className = 'siri-edge-glow' +
-      (state === 'listening' || state === 'speaking' ? ' active' : (state === 'thinking' ? ' thinking' : ''));
-  }
 
   if (state === 'listening' || state === 'speaking') {
     if (audioEqualizer) audioEqualizer.style.display = 'flex';
@@ -1203,43 +1106,28 @@ function setVoiceState(state, customStatus = null) {
     if (micIcon) micIcon.style.opacity = '1';
   }
 
-  const updateReplayBtn = (btn) => {
-    if (!btn) return;
+  if (replayVoiceBtn) {
     if (state === 'speaking') {
-      btn.textContent = '⏹️ থামান';
-      btn.title = 'কণ্ঠস্বর থামান';
+      replayVoiceBtn.textContent = '⏹️ থামান';
+      replayVoiceBtn.title = 'কণ্ঠস্বর থামান';
     } else {
-      btn.textContent = '🔊 শুনুন';
-      btn.title = 'পুনরায় শুনুন';
+      replayVoiceBtn.textContent = '🔊 শুনুন';
+      replayVoiceBtn.title = 'পুনরায় শুনুন';
     }
-  };
-  updateReplayBtn(replayVoiceBtn);
-  updateReplayBtn(siriReplayBtn);
+  }
 
   if (state === 'listening') {
     voiceStatusText.textContent = customStatus || 'শুনছি... কথা শেষ হলে বোতাম ছেড়ে দিন';
     micInstruction.textContent = 'বোতাম চেপে ধরে কথা বলুন • ছেড়ে দিলে উত্তর';
-    if (siriStatusLabel) siriStatusLabel.textContent = customStatus || 'শুনছি... কথা বলা শেষ হলে ছেড়ে দিন';
-    if (siriHoldHint) siriHoldHint.textContent = 'কথা বলা শেষ হলে বোতাম ছেড়ে দিন...';
-    if (siriOrbInner) siriOrbInner.textContent = '🌊';
   } else if (state === 'thinking') {
-    voiceStatusText.textContent = customStatus || '✨ সই সিরি ভাবছে...';
+    voiceStatusText.textContent = customStatus || '✨ সই ভাবছে...';
     micInstruction.textContent = 'উত্তর তৈরি করা হচ্ছে...';
-    if (siriStatusLabel) siriStatusLabel.textContent = customStatus || 'ভাবছি... একটু অপেক্ষা করুন';
-    if (siriHoldHint) siriHoldHint.textContent = 'উত্তর প্রস্তুত হচ্ছে...';
-    if (siriOrbInner) siriOrbInner.textContent = '✨';
   } else if (state === 'speaking') {
     voiceStatusText.textContent = customStatus || 'বলছি... শুনুন';
     micInstruction.textContent = 'থামাতে বা নতুন প্রশ্ন করতে বোতাম চেপে ধরুন';
-    if (siriStatusLabel) siriStatusLabel.textContent = customStatus || 'সই কথা বলছে...';
-    if (siriHoldHint) siriHoldHint.textContent = 'নতুন প্রশ্ন করতে বোতামটি চেপে ধরে রাখুন';
-    if (siriOrbInner) siriOrbInner.textContent = '🔊';
   } else {
     voiceStatusText.textContent = customStatus || 'কথা বলতে বোতামটি চেপে ধরে রাখুন';
     micInstruction.textContent = 'বোতামটি চেপে ধরে বলুন • ছেড়ে দিলেই সই উত্তর দেবে';
-    if (siriStatusLabel) siriStatusLabel.textContent = customStatus || 'বোতাম চেপে ধরে কথা বলুন';
-    if (siriHoldHint) siriHoldHint.textContent = 'চেপে ধরে কথা বলুন • ছেড়ে দিলে উত্তর';
-    if (siriOrbInner) siriOrbInner.textContent = '🎙️';
   }
 }
 
@@ -1247,7 +1135,6 @@ function toggleVoiceReplay() {
   if (currentVoiceState === 'speaking') {
     stopAllPlayback();
     setVoiceState('idle');
-    maybeResumeWakeWordListener();
     return;
   }
   if (lastAudioBase64) {
@@ -1257,7 +1144,6 @@ function toggleVoiceReplay() {
     audioPlayer.play().catch(() => setVoiceState('idle'));
     audioPlayer.onended = () => {
       setVoiceState('idle');
-      maybeResumeWakeWordListener();
     };
   } else if (lastReplyText && 'speechSynthesis' in window) {
     speakNativeText(lastReplyText);
@@ -1266,10 +1152,6 @@ function toggleVoiceReplay() {
 
 async function sendVoiceQuery(textQuery) {
   try {
-    if (siriTranscriptBox && siriTranscriptText && textQuery) {
-      siriTranscriptText.textContent = textQuery;
-      siriTranscriptBox.style.display = 'block';
-    }
     const headers = {
       'Content-Type': 'application/json',
       'X-Session-ID': sessionId,
@@ -1294,13 +1176,11 @@ async function sendVoiceQuery(textQuery) {
     } else {
       setVoiceState('idle');
       showToast('উত্তর পেতে সমস্যা হয়েছে। আবার চেষ্টা করুন।', true);
-      maybeResumeWakeWordListener();
     }
   } catch (err) {
     console.error('Voice query error:', err);
     setVoiceState('idle');
     showToast('নেটওয়ার্ক সংযোগ নেই বা ত্রুটি দেখা দিয়েছে।', true);
-    maybeResumeWakeWordListener();
   }
 }
 
@@ -1328,17 +1208,19 @@ async function sendVoiceAudio(audioBlob, filename = 'voice_query.webm') {
         sessionId = data.session_id;
         localStorage.setItem('shoi_session_id', sessionId);
       }
+      if (!data.transcript && (window.SpeechRecognition || window.webkitSpeechRecognition)) {
+        serverAsrAvailable = false;
+        showToast('লাইভ বাংলা ভয়েস মোড চালু হয়েছে — আবার বোতাম চেপে কথা বলুন।');
+      }
       displayVoiceResponse(data);
     } else {
       setVoiceState('idle');
       showToast('ভয়েস প্রক্রিয়াকরণে সমস্যা হয়েছে। আবার চেষ্টা করুন।', true);
-      maybeResumeWakeWordListener();
     }
   } catch (err) {
     console.error('Voice audio upload error:', err);
     setVoiceState('idle');
     showToast('ভয়েস পাঠাতে সমস্যা হয়েছে।', true);
-    maybeResumeWakeWordListener();
   }
 }
 
@@ -1421,15 +1303,14 @@ function speakNativeText(text) {
   function speakNext() {
     if (currentIndex >= sentences.length) {
       setVoiceState('idle');
-      maybeResumeWakeWordListener();
       return;
     }
     const currentText = sentences[currentIndex++];
     const utterance = new SpeechSynthesisUtterance(currentText);
     utterance.lang = 'bn-BD';
     if (bnVoice) utterance.voice = bnVoice;
-    utterance.rate = isSlowSpeed ? 0.78 : 0.92;
-    utterance.pitch = 1.0;
+    utterance.rate = isSlowSpeed ? 0.80 : 0.90;
+    utterance.pitch = 1.08;
     if (isEarpieceMode) {
       utterance.volume = 0.35;
     }
@@ -1439,45 +1320,11 @@ function speakNativeText(text) {
     };
     utterance.onerror = () => {
       setVoiceState('idle');
-      maybeResumeWakeWordListener();
     };
     window.speechSynthesis.speak(utterance);
   }
 
   speakNext();
-}
-
-function renderSiriActionCard(el, action) {
-  if (!el) return;
-  if (!action) {
-    el.style.display = 'none';
-    el.innerHTML = '';
-    return;
-  }
-  el.innerHTML = '';
-  if (action.badge_bn) {
-    const badge = document.createElement('span');
-    badge.className = 'siri-action-badge';
-    badge.textContent = action.badge_bn;
-    el.appendChild(badge);
-  }
-  if (action.card_title_bn) {
-    const title = document.createElement('div');
-    title.className = 'siri-action-title';
-    title.textContent = action.card_title_bn;
-    el.appendChild(title);
-  }
-  if (Array.isArray(action.card_items) && action.card_items.length > 0) {
-    const ul = document.createElement('ul');
-    ul.className = 'siri-action-items';
-    action.card_items.forEach(item => {
-      const li = document.createElement('li');
-      li.textContent = item;
-      ul.appendChild(li);
-    });
-    el.appendChild(ul);
-  }
-  el.style.display = 'block';
 }
 
 function renderSuggestionPills(container, suggestions, pillClass) {
@@ -1503,60 +1350,6 @@ function renderSuggestionPills(container, suggestions, pillClass) {
   container.style.display = 'flex';
 }
 
-function executeSiriAction(action) {
-  if (!action) return;
-
-  if (action.screen && action.type === 'navigate') {
-    navigateToScreen(action.screen);
-  }
-
-  const cmd = action.command;
-  if (cmd === 'refresh_periods') {
-    loadPeriodData();
-  } else if (cmd === 'refresh_moods') {
-    loadMoodData();
-  } else if (cmd === 'speed_slow') {
-    isSlowSpeed = true;
-    localStorage.setItem('shoi_slow_voice', 'true');
-    updateVoiceSpeedUI();
-    if (audioPlayer) audioPlayer.playbackRate = 0.85;
-  } else if (cmd === 'speed_normal') {
-    isSlowSpeed = false;
-    localStorage.setItem('shoi_slow_voice', 'false');
-    updateVoiceSpeedUI();
-    if (audioPlayer) audioPlayer.playbackRate = 1.0;
-  } else if (cmd === 'earpiece_on') {
-    isEarpieceMode = true;
-    localStorage.setItem('shoi_earpiece_mode', 'true');
-    const btn = document.getElementById('earpieceModeBtn');
-    if (btn) { btn.textContent = '👂 ইয়ারপিস মোড'; btn.classList.add('earpiece-active'); }
-  } else if (cmd === 'earpiece_off') {
-    isEarpieceMode = false;
-    localStorage.setItem('shoi_earpiece_mode', 'false');
-    const btn = document.getElementById('earpieceModeBtn');
-    if (btn) { btn.textContent = '👂 স্পিকার'; btn.classList.remove('earpiece-active'); }
-  } else if (cmd === 'open_memories') {
-    const openMem = document.getElementById('openMemoriesBtn');
-    if (openMem) openMem.click();
-  } else if (cmd === 'open_chat') {
-    navigateToScreen('screen-voice');
-    const drawer = document.getElementById('textChatDrawer');
-    if (drawer && drawer.style.display === 'none') {
-      const toggleBtn = document.getElementById('toggleTextChatBtn');
-      if (toggleBtn) toggleBtn.click();
-    }
-  } else if (cmd === 'open_emergency') {
-    if (emergencyModal) emergencyModal.style.display = 'flex';
-  } else if (cmd === 'new_session') {
-    const newBtn = document.getElementById('newChatSessionBtn');
-    if (newBtn) newBtn.click();
-  } else if (cmd === 'activate_camouflage') {
-    closeSiriOverlay();
-    const panicBtn = document.getElementById('panicCamouflageBtn');
-    if (panicBtn) panicBtn.click();
-  }
-}
-
 function displayVoiceResponse(data) {
   lastReplyText = data.reply_text;
   responseText.textContent = data.reply_text;
@@ -1565,27 +1358,7 @@ function displayVoiceResponse(data) {
     voiceResponseCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, 100);
 
-  // Sync Siri Overlay UI
-  if (siriTranscriptBox && siriTranscriptText && data.transcript) {
-    siriTranscriptText.textContent = data.transcript;
-    siriTranscriptBox.style.display = 'block';
-  }
-  if (siriResponseText) {
-    siriResponseText.textContent = data.reply_text;
-  }
-  if (siriReplayBtn) {
-    siriReplayBtn.style.display = 'inline-block';
-  }
-
-  // Render Siri Action Cards & Follow-up Suggestions
-  renderSiriActionCard(voiceSiriActionCard, data.siri_action);
-  renderSiriActionCard(siriActionCard, data.siri_action);
   renderSuggestionPills(voiceSuggestionsRow, data.suggestions, 'voice-suggestion-pill');
-  renderSuggestionPills(siriSuggestions, data.suggestions, 'siri-suggestion-chip');
-
-  if (data.siri_action) {
-    executeSiriAction(data.siri_action);
-  }
 
   // User query bubble hidden per UI requirements
   if (userQueryBubble) {
@@ -1603,11 +1376,9 @@ function displayVoiceResponse(data) {
   const isHighRisk = data.risk_level === 'high' || (data.emergency_payload && data.emergency_payload.is_emergency);
   if (isHighRisk) {
     if (emergencyInlineBox) emergencyInlineBox.style.display = 'block';
-    if (siriEmergencyBox) siriEmergencyBox.style.display = 'flex';
     if (emergencyModal) emergencyModal.style.display = 'flex';
   } else {
     if (emergencyInlineBox) emergencyInlineBox.style.display = 'none';
-    if (siriEmergencyBox) siriEmergencyBox.style.display = 'none';
   }
 
   // Audio Playback
@@ -1618,11 +1389,9 @@ function displayVoiceResponse(data) {
     setVoiceState('speaking');
     audioPlayer.play().catch(() => {
       setVoiceState('idle');
-      maybeResumeWakeWordListener();
     });
     audioPlayer.onended = () => {
       setVoiceState('idle');
-      maybeResumeWakeWordListener();
     };
   } else {
     speakNativeText(data.reply_text);
@@ -1642,16 +1411,6 @@ function displayVoiceResponse(data) {
     setVoiceState('thinking');
     sendVoiceQuery(phrase);
   };
-
-  if (siriCycleActions) {
-    if (data.cycle_action && data.cycle_action.status === 'pending_confirmation') {
-      siriCycleActions.style.display = 'flex';
-      if (siriCycleYesBtn) siriCycleYesBtn.onclick = () => triggerCycleConfirm('হ্যাঁ, সংরক্ষণ করো');
-      if (siriCycleNoBtn) siriCycleNoBtn.onclick = () => triggerCycleConfirm('না, বাতিল');
-    } else {
-      siriCycleActions.style.display = 'none';
-    }
-  }
 
   if (cycleActionBox) {
     if (data.cycle_action) {
@@ -1678,168 +1437,6 @@ function displayVoiceResponse(data) {
       }
     } else {
       cycleActionBox.style.display = 'none';
-    }
-  }
-}
-
-// iPhone Siri AI Overlay & Optional "Hey Shoi" Wake Mode
-const SIRI_STARTER_SUGGESTIONS = [
-  'আমার পরবর্তী পিরিয়ড কবে?',
-  'পিরিয়ড ট্র্যাকার খোলো',
-  'আজকের মেজাজ ভালো সেভ করো',
-  'সই তুমি কি কি করতে পারো?'
-];
-
-function openSiriOverlay() {
-  if (!siriOverlay) return;
-  primeAudioPlayback();
-  siriOverlay.style.display = 'flex';
-  if (siriSuggestions && siriSuggestions.children.length === 0) {
-    renderSuggestionPills(siriSuggestions, SIRI_STARTER_SUGGESTIONS, 'siri-suggestion-chip');
-  }
-}
-
-function closeSiriOverlay() {
-  if (!siriOverlay) return;
-  if (isHolding && holdSource === 'siri') {
-    cancelHoldCapture();
-  }
-  siriOverlay.style.display = 'none';
-}
-
-function pauseWakeWordListener() {
-  if (wakeRecognition) {
-    try { wakeRecognition.abort(); } catch (_) {}
-    wakeRecognition = null;
-  }
-}
-
-function maybeResumeWakeWordListener() {
-  if (!isWakeWordEnabled || isHolding || currentVoiceState !== 'idle') return;
-  if (document.visibilityState === 'hidden') return;
-  const decoyOverlay = document.getElementById('decoyCamouflageOverlay');
-  if (decoyOverlay && decoyOverlay.style.display === 'block') return;
-  startWakeWordListener();
-}
-
-function startWakeWordListener() {
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition || !isWakeWordEnabled || wakeRecognition || isHolding) return;
-
-  try {
-    const wr = new SpeechRecognition();
-    wakeRecognition = wr;
-    wr.lang = 'bn-BD';
-    wr.continuous = true;
-    wr.interimResults = true;
-
-    wr.onresult = (event) => {
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const txt = (event.results[i][0].transcript || '').toLowerCase();
-        if (
-          txt.includes('হ্যালো সই') ||
-          txt.includes('হাই সই') ||
-          txt.includes('এই সই') ||
-          txt.includes('hello shoi') ||
-          txt.includes('hey shoi') ||
-          txt.includes('hey siri')
-        ) {
-          pauseWakeWordListener();
-          openSiriOverlay();
-          playSiriTone('start');
-          if (navigator.vibrate) try { navigator.vibrate([30, 40, 30]); } catch (_) {}
-          if (siriStatusLabel) siriStatusLabel.textContent = 'হ্যালো আপু! শুনতে নিচের বোতাম চেপে ধরুন';
-          showToast('✨ সই সিরি প্রস্তুত! বোতাম চেপে ধরে কথা বলুন।');
-          return;
-        }
-      }
-    };
-
-    wr.onerror = (ev) => {
-      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-        isWakeWordEnabled = false;
-        if (siriWakeToggleBtn) siriWakeToggleBtn.classList.remove('active');
-        pauseWakeWordListener();
-      }
-    };
-
-    wr.onend = () => {
-      wakeRecognition = null;
-      if (isWakeWordEnabled && !isHolding && currentVoiceState === 'idle') {
-        setTimeout(() => maybeResumeWakeWordListener(), 400);
-      }
-    };
-
-    wr.start();
-  } catch (_) {
-    wakeRecognition = null;
-  }
-}
-
-function setupSiriExperience() {
-  if (siriHeaderBtn) {
-    siriHeaderBtn.addEventListener('click', () => openSiriOverlay());
-  }
-  if (siriFloatingBtn) {
-    siriFloatingBtn.addEventListener('click', () => openSiriOverlay());
-  }
-  if (closeSiriBtn) {
-    closeSiriBtn.addEventListener('click', () => closeSiriOverlay());
-  }
-  if (siriOverlay) {
-    siriOverlay.addEventListener('click', (e) => {
-      if (e.target === siriOverlay) closeSiriOverlay();
-    });
-  }
-
-  if (siriTypeToggleBtn && siriTypeBar) {
-    siriTypeToggleBtn.addEventListener('click', () => {
-      const showing = siriTypeBar.style.display !== 'none';
-      siriTypeBar.style.display = showing ? 'none' : 'flex';
-      siriTypeToggleBtn.classList.toggle('active', !showing);
-      if (!showing && siriTypeInput) siriTypeInput.focus();
-    });
-  }
-
-  const sendTypedToSiri = () => {
-    if (!siriTypeInput) return;
-    const text = siriTypeInput.value.trim();
-    if (!text) return;
-    siriTypeInput.value = '';
-    primeAudioPlayback();
-    stopAllPlayback();
-    setVoiceState('thinking');
-    sendVoiceQuery(text);
-  };
-
-  if (siriTypeSendBtn) {
-    siriTypeSendBtn.addEventListener('click', sendTypedToSiri);
-  }
-  if (siriTypeInput) {
-    siriTypeInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        sendTypedToSiri();
-      }
-    });
-  }
-
-  if (siriWakeToggleBtn) {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      siriWakeToggleBtn.style.display = 'none';
-    } else {
-      siriWakeToggleBtn.addEventListener('click', () => {
-        isWakeWordEnabled = !isWakeWordEnabled;
-        siriWakeToggleBtn.classList.toggle('active', isWakeWordEnabled);
-        if (isWakeWordEnabled) {
-          startWakeWordListener();
-          showToast("🗣️ 'হ্যালো সই' ওয়েক মোড চালু হয়েছে");
-        } else {
-          pauseWakeWordListener();
-          showToast("'হ্যালো সই' ওয়েক মোড বন্ধ করা হয়েছে");
-        }
-      });
     }
   }
 }
@@ -2049,18 +1646,35 @@ function setupPCOSChecker() {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const age = parseInt(document.getElementById('pcosAge').value, 10);
+    const heightCm = parseFloat(document.getElementById('pcosHeight').value);
+    const weightKg = parseFloat(document.getElementById('pcosWeight').value);
+    const cycleLen = parseInt(document.getElementById('pcosCycleLength').value, 10);
+    const regEl = document.querySelector('input[name="cycle_regularity"]:checked');
+    const exEl = document.querySelector('input[name="pcosExercise"]:checked');
+
+    if (
+      !Number.isFinite(age) || age < 12 || age > 55 ||
+      !Number.isFinite(heightCm) || heightCm < 100 || heightCm > 220 ||
+      !Number.isFinite(weightKg) || weightKg < 30 || weightKg > 200 ||
+      !Number.isFinite(cycleLen) || cycleLen < 15 || cycleLen > 90
+    ) {
+      showToast('দয়া করে সঠিক বয়স (১২-৫৫), উচ্চতা (১০০-২২০ সেমি), ওজন (৩০-২০০ কেজি) ও চক্রের দিন (১৫-৯০) লিখুন।', true);
+      return;
+    }
+
     const payload = {
-      age: parseInt(document.getElementById('pcosAge').value),
-      height_cm: parseFloat(document.getElementById('pcosHeight').value),
-      weight_kg: parseFloat(document.getElementById('pcosWeight').value),
-      cycle_regularity: document.querySelector('input[name="cycle_regularity"]:checked').value,
-      cycle_length_days: parseInt(document.getElementById('pcosCycleLength').value),
+      age: age,
+      height_cm: heightCm,
+      weight_kg: weightKg,
+      cycle_regularity: regEl ? regEl.value : 'regular',
+      cycle_length_days: cycleLen,
       weight_gain: document.getElementById('pcosWeightGain').checked,
       excess_hair_growth: document.getElementById('pcosHairGrowth').checked,
       skin_darkening: document.getElementById('pcosSkinDark').checked,
       hair_loss: document.getElementById('pcosHairLoss').checked,
       pimples_acne: document.getElementById('pcosAcne').checked,
-      regular_exercise: document.querySelector('input[name="pcosExercise"]:checked').value === 'yes'
+      regular_exercise: exEl ? exEl.value === 'yes' : false
     };
 
     try {
@@ -2099,10 +1713,10 @@ function displayPCOSResult(res) {
   document.getElementById('pcosExplanation').textContent = res.explanation_bn;
 
   const factorsUl = document.getElementById('pcosFactorsList');
-  factorsUl.innerHTML = res.contributing_factors.map(f => `<li>${f}</li>`).join('');
+  factorsUl.innerHTML = (res.contributing_factors || []).map(f => `<li>${escapeHtml(f)}</li>`).join('');
 
   const adviceUl = document.getElementById('pcosAdviceList');
-  adviceUl.innerHTML = res.actionable_advice_bn.map(a => `<li>${a}</li>`).join('');
+  adviceUl.innerHTML = (res.actionable_advice_bn || []).map(a => `<li>${escapeHtml(a)}</li>`).join('');
 
   document.getElementById('pcosDisclaimer').textContent = res.disclaimer_bn;
 }
@@ -2310,10 +1924,6 @@ function setupSettings() {
       const pregCard = document.getElementById('pregStatusCard');
       if (pregCard) pregCard.style.display = 'none';
       if (voiceResponseCard) voiceResponseCard.style.display = 'none';
-      if (siriTranscriptBox) siriTranscriptBox.style.display = 'none';
-      if (siriResponseText) {
-        siriResponseText.textContent = 'হ্যালো আপু! নিচের গোল সিরি বোতামটি চেপে ধরে প্রশ্ন করুন বা অ্যাপ নিয়ন্ত্রণ করুন—ছেড়ে দিলেই আমি উত্তর দেব।';
-      }
 
       showToast('সফলভাবে লগআউট করা হয়েছে। ইউনিক আইডি দিয়ে পুনরায় লগইন করতে পারবেন।');
     });
@@ -2518,9 +2128,7 @@ function setupSharedPhonePrivacyFeatures() {
     decoyCamouflageOverlay.style.display = 'block';
     // Immediate acoustic silence
     stopAllPlayback();
-    pauseWakeWordListener();
     cancelHoldCapture();
-    closeSiriOverlay();
   }
 
   function restoreFromCamouflage() {
@@ -2574,7 +2182,6 @@ function setupSharedPhonePrivacyFeatures() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       stopAllPlayback();
-      pauseWakeWordListener();
       cancelHoldCapture();
       if (isEarpieceMode) {
         activateCamouflage();

@@ -13,6 +13,7 @@ class PeriodTrackerScreen extends StatefulWidget {
 class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
   String _explanation = 'পূর্বাভাস দেখতে পিরিয়ড যোগ করুন';
   DateTime _selectedDate = DateTime.now();
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -20,19 +21,33 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
     _fetchAnalysis();
   }
 
+  void _showSnack(String message, {bool isError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? Colors.redAccent : null,
+      ),
+    );
+  }
+
   Future<void> _fetchAnalysis() async {
     try {
       final res = await ShoiApiClient.get('/track/period/analysis');
+      if (!mounted) return;
       if (res.statusCode == 200) {
-        final data = jsonDecode(utf8.decode(res.bodyBytes));
-        setState(() {
-          _explanation = data['explanation_bn'] ?? '';
-        });
+        final decoded = jsonDecode(utf8.decode(res.bodyBytes));
+        if (decoded is Map<String, dynamic>) {
+          setState(() {
+            _explanation = (decoded['explanation_bn'] as String?) ?? _explanation;
+          });
+        }
       }
     } catch (_) {}
   }
 
   Future<void> _logPeriod() async {
+    setState(() => _isSaving = true);
     final dateStr = "${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}";
     try {
       final res = await ShoiApiClient.post('/track/period', {
@@ -40,13 +55,18 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
         'flow': 'medium',
         'symptoms': ['তলপেটে ব্যথা']
       });
+      if (!mounted) return;
       if (res.statusCode == 200) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('পিরিয়ড সফলভাবে যোগ করা হয়েছে!')),
-        );
-        _fetchAnalysis();
+        _showSnack('পিরিয়ড সফলভাবে যোগ করা হয়েছে!');
+        await _fetchAnalysis();
+      } else {
+        _showSnack('তথ্য সংরক্ষণ করা যায়নি (${res.statusCode})।', isError: true);
       }
-    } catch (_) {}
+    } catch (_) {
+      _showSnack('সার্ভারের সাথে সংযোগ করা যায়নি।', isError: true);
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   @override
@@ -91,7 +111,9 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
                             firstDate: DateTime(2020),
                             lastDate: DateTime.now(),
                           );
-                          if (picked != null) setState(() => _selectedDate = picked);
+                          if (picked != null && mounted) {
+                            setState(() => _selectedDate = picked);
+                          }
                         },
                         child: const Text('তারিখ পরিবর্তন'),
                       ),
@@ -101,8 +123,8 @@ class _PeriodTrackerScreenState extends State<PeriodTrackerScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: _logPeriod,
-                      child: const Text('সংরক্ষণ করুন'),
+                      onPressed: _isSaving ? null : _logPeriod,
+                      child: Text(_isSaving ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'),
                     ),
                   )
                 ],

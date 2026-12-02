@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session
 from datetime import datetime, timezone
 
 from app.models.conversation import ConversationSession, ConversationMessage
-from app.services.crisis_detector import detect_crisis
+from app.services.crisis_detector import detect_crisis, classify_clinical_safety
+from app.services.llm import llm_service
 from app.ai.llm_provider import unified_llm
 from app.ai.prompt_manager import build_system_prompt, format_context_for_prompt
 from app.ai.context_builder import context_builder
@@ -105,6 +106,16 @@ class ConversationManager:
             history=context_pkg.recent_messages[-10:] if context_pkg.recent_messages else None
         )
         reply_text = llm_resp.text
+        safety_flags: List[str] = []
+
+        # Clinical Safety Guardrail enforcement (always enforce obstetric emergencies & unsafe Rx/diagnosis requests)
+        clinical_flag = classify_clinical_safety(message)
+        if clinical_flag in {"OBSTETRIC_EMERGENCY", "UNSAFE_RX_OR_DIAGNOSIS"} or llm_resp.provider_name == "mock":
+            guardrail_override = llm_service._get_offline_clinical_guardrail_reply(message)
+            if guardrail_override:
+                reply_text = guardrail_override
+                if clinical_flag:
+                    safety_flags.append(clinical_flag.lower())
 
         # 6. Save Turn to Database (Layer 1: Short-term memory)
         user_msg = memory_manager.save_message(db, active_session_id, user_id, "user", message)
@@ -137,7 +148,7 @@ class ConversationManager:
             response=reply_text,
             context_used=context_pkg.context_used,
             sources=context_pkg.citations,
-            safety_flags=[],
+            safety_flags=safety_flags,
             latency_ms=elapsed
         )
 

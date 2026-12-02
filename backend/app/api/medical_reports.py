@@ -58,7 +58,7 @@ def generate_educational_interpretation(data: Dict[str, Any]) -> Tuple[str, str]
             insights_bn.append(f"টিএসএইচ মাত্রা {tsh} mIU/L নির্দেশ করে থাইরয়েডের অতিসক্রিয়তা থাকতে পারে।")
             insights_en.append(f"TSH level of {tsh} mIU/L indicates potential hyperthyroidism.")
 
-    usg = data.get("ultrasound_notes", "")
+    usg = data.get("ultrasound_notes") or ""
     if "follicle" in usg.lower() or "cyst" in usg.lower() or "সিস্ট" in usg or "ডিম্বাশয়" in usg:
         insights_bn.append("আল্ট্রাসাউন্ড রিপোর্টে ডিম্বাশয়ে ছোট ছোট ফলিকল বা সিস্টের কথা উল্লেখ থাকতে পারে। মনে রাখবেন—ডিম্বাশয়ে ফলিকল থাকা মানেই পিসিওএস রোগ নয়; চিকিৎসকের সার্বিক মূল্যায়ন প্রয়োজন।")
         insights_en.append("Ultrasound notes mention follicular appearance. The presence of peripheral follicles is a non-specific radiological finding requiring clinical correlation.")

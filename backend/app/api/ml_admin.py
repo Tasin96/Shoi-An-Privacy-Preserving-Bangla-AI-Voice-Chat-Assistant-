@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.db.session import get_db
 from app.models.ml_ops import DatasetRegistry, TrainingRun, ModelVersion, ModelEvaluation
@@ -19,8 +19,8 @@ router = APIRouter(prefix="/ml-admin", tags=["ML Training & Testing Dashboard"])
 
 class TrainRequest(BaseModel):
     dataset_name: Optional[str] = "Kottayam-PCOS-Screening-Benchmark"
-    n_estimators: Optional[int] = 100
-    test_size: Optional[float] = 0.2
+    n_estimators: Optional[int] = Field(100, ge=10, le=500)
+    test_size: Optional[float] = Field(0.2, ge=0.1, le=0.4)
 
 class TestPredictionRequest(BaseModel):
     age: float = 25.0
@@ -108,7 +108,10 @@ def trigger_training(req: TrainRequest, db: Session = Depends(get_db)):
     ds = ensure_dataset_registered(db)
     
     start_time = datetime.now(timezone.utc)
-    res = train_and_evaluate_all_models()
+    res = train_and_evaluate_all_models(
+        n_estimators=req.n_estimators or 100,
+        test_size=req.test_size or 0.2,
+    )
     end_time = datetime.now(timezone.utc)
 
     run = TrainingRun(
@@ -124,6 +127,7 @@ def trigger_training(req: TrainRequest, db: Session = Depends(get_db)):
     db.add(run)
     db.commit()
 
+    db.query(ModelVersion).update({"is_production": False})
     mv = ModelVersion(
         id=str(uuid.uuid4()),
         training_run_id=run.id,

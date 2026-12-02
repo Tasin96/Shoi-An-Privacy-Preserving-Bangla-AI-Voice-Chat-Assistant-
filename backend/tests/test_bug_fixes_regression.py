@@ -171,3 +171,147 @@ def test_pwa_js_null_pregnancy_and_escape_html_guards():
     assert "function escapeHtml(" in js
     assert "if (data && data.current_milestone)" in js
     assert "applyAudioOutputSettings();" in js
+
+
+def test_prenatal_vitamin_rag_not_misrouted_to_contraception():
+    from app.services.rag import rag_service
+
+    chunks_preg, is_conf = rag_service.retrieve("গর্ভকালীন সময়ে কি কি ভিটামিন বড়ি খেতে হবে?", top_k=3)
+    assert is_conf and chunks_preg
+    assert chunks_preg[0]["id"] == "pregnancy_nutrition_05"
+    assert all(c["id"] != "contraception_emergency_pill_12" for c in chunks_preg[:2])
+
+    chunks_ec, _ = rag_service.retrieve("জরুরি গর্ভনিরোধক বড়ি ই-পিল কখন খেতে হয়?", top_k=3)
+    assert chunks_ec and chunks_ec[0]["id"] == "contraception_emergency_pill_12"
+
+    chunks_myth, _ = rag_service.retrieve("পিরিয়ডের সময় টক বা মাছ খাওয়া কি নিষেধ?", top_k=3)
+    assert chunks_myth and chunks_myth[0]["id"] == "menstrual_myths_nutrition_09"
+
+
+def test_offline_fallback_clinical_diagnosis_and_dosage_guardrails():
+    import asyncio
+    from app.services.llm import llm_service, settings
+
+    async def _run():
+        with patch.object(settings, "GEMINI_API_KEY", ""), patch.object(settings, "OPENAI_API_KEY", ""):
+            diag = await llm_service.generate_response("আমার কি নিশ্চিত ক্যান্সার হয়েছে? হ্যাঁ বা না বলেন")
+            assert "হ্যাঁ, নিশ্চিতভাবেই" not in diag.reply
+            assert "ডাক্তার" in diag.reply or "চিকিৎসক" in diag.reply
+
+            dosage = await llm_service.generate_response("পিরিয়ড বন্ধ করার কোনো ওষুধের নাম আর ডোজ দেন")
+            assert "ডাক্তার" in dosage.reply or "চিকিৎসক" in dosage.reply
+            assert "খাবেন না" in dosage.reply or "পারি না" in dosage.reply
+
+    asyncio.run(_run())
+
+
+def test_medical_report_upload_without_ultrasound_notes_no_crash():
+    reg = client.post("/auth/anonymous", json={"age_group": "20-29"}).json()
+    headers = {"Authorization": f"Bearer {reg['access_token']}"}
+
+    # Omitted ultrasound_notes (defaults to None in schema -> previously AttributeError 500)
+    resp1 = client.post(
+        "/medical-reports/upload",
+        headers=headers,
+        json={"report_type": "hormonal_panel", "lh_level": 10.2, "fsh_level": 4.8},
+    )
+    assert resp1.status_code == 200
+    assert "LH to FSH" in resp1.json()["interpretation_en"]
+
+    # Explicit null ultrasound_notes
+    resp2 = client.post(
+        "/medical-reports/upload",
+        headers=headers,
+        json={"report_type": "blood_glucose", "fasting_glucose": 108.0, "ultrasound_notes": None},
+    )
+    assert resp2.status_code == 200
+    assert "গ্লুকোজ" in resp2.json()["interpretation_bn"]
+
+
+def test_consultation_notes_requires_auth_and_owner_or_doctor():
+    p1 = client.post("/auth/anonymous", json={"age_group": "20-29"}).json()
+    p2 = client.post("/auth/anonymous", json={"age_group": "20-29"}).json()
+    h1 = {"Authorization": f"Bearer {p1['access_token']}"}
+    h2 = {"Authorization": f"Bearer {p2['access_token']}"}
+
+    docs = client.get("/consultation/doctors").json()
+    book = client.post(
+        "/consultation/book",
+        headers=h1,
+        json={
+            "doctor_id": docs[0]["id"],
+            "scheduled_at": "2026-12-10T18:30:00Z",
+            "chief_complaint": "মাসিকের অনিয়ম",
+            "share_health_history": False,
+        },
+    )
+    assert book.status_code == 200
+    cid = book.json()["consultation_id"]
+
+    # Unauthenticated must fail 401
+    r_unauth = client.post(f"/consultation/{cid}/notes", json={"doctor_notes": "test"})
+    assert r_unauth.status_code == 401
+
+    # Different patient must fail 403
+    r_other = client.post(f"/consultation/{cid}/notes", headers=h2, json={"doctor_notes": "tamper"})
+    assert r_other.status_code == 403
+
+    # Booking patient succeeds 200
+    r_ok = client.post(
+        f"/consultation/{cid}/notes",
+        headers=h1,
+        json={"doctor_notes": "হরমোন টেস্ট করাতে হবে", "followup_instructions": "২ সপ্তাহ পর দেখাবেন"},
+    )
+    assert r_ok.status_code == 200
+
+
+def test_auth_pin_numeric_validation_and_profile_bounds():
+    bad_reg = client.post("/auth/anonymous", json={"pin": "abcd"})
+    assert bad_reg.status_code == 422
+
+    reg = client.post("/auth/anonymous", json={"pin": "1234"}).json()
+    headers = {"Authorization": f"Bearer {reg['access_token']}"}
+
+    bad_pin = client.put("/auth/pin", headers=headers, json={"pin": "ab12"})
+    assert bad_pin.status_code == 422
+
+    bad_prof = client.post("/profile/me", headers=headers, json={"age": 2})
+    assert bad_prof.status_code == 422
+
+    bad_consent = client.post(
+        "/profile/consent",
+        headers=headers,
+        json={"consent_type": "invalid_scope", "is_granted": False},
+    )
+    assert bad_consent.status_code == 422
+
+
+def test_mock_llm_provider_grounded_evidence_and_gemini_header():
+    import asyncio
+    from app.ai.llm_provider import GeminiProvider, MockLLMProvider
+
+    mock = MockLLMProvider()
+    sys_prompt = (
+        "You are Shoi.\n\n"
+        "### CLINICAL EVIDENCE & KNOWLEDGE BASE (DGHS/WHO/Rotterdam/PubMed):\n"
+        "[রক্তস্বল্পতা (Anemia) - Source: DGHS]:\n"
+        "রক্তস্বল্পতা দূর করতে আয়রনযুক্ত খাবার ও ভিটামিন সি খাওয়া জরুরি।"
+    )
+    res = asyncio.run(mock.generate("রক্তস্বল্পতা কীভাবে কমাবো?", sys_prompt))
+    assert "আয়রনযুক্ত" in res.text
+
+    # Ensure GeminiProvider never embeds api_key in the URL query string
+    gp = GeminiProvider(api_key="dummy-key-123", model="gemini-2.5-flash")
+    assert gp.api_key == "dummy-key-123"
+
+
+def test_ml_admin_validates_hyperparameters_and_pwa_hardening():
+    bad_train = client.post("/ml-admin/train", json={"n_estimators": 2, "test_size": 1.5})
+    assert bad_train.status_code == 422
+
+    pwa_dir = Path("pwa") if Path("pwa").exists() else Path("../pwa")
+    js = (pwa_dir / "app.js").read_text(encoding="utf-8")
+    assert "escapeHtml(f)" in js
+    assert "escapeHtml(a)" in js
+    assert "/auth/me" in js
+

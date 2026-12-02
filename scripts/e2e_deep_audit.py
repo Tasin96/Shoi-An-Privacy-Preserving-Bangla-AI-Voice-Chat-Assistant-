@@ -62,7 +62,14 @@ def run_tests():
     assert_eq(status == 200 and "CACHE_NAME" in sw, "Service Worker serves correctly")
 
     status, manifest, err = make_req("GET", "/pwa/manifest.json")
-    assert_eq(status == 200 and manifest.get("short_name") == "Shoi", "Manifest JSON is valid")
+    manifest_valid = (
+        status == 200
+        and isinstance(manifest, dict)
+        and bool(manifest.get("name"))
+        and ("Shoi" in (manifest.get("short_name") or "") or "সই" in (manifest.get("short_name") or ""))
+        and len(manifest.get("icons", [])) > 0
+    )
+    assert_eq(manifest_valid, "Manifest JSON is valid")
 
     # 2. Authentication & Privacy
     print("\n[Phase 2] Anonymous Authentication & PIN Protection")

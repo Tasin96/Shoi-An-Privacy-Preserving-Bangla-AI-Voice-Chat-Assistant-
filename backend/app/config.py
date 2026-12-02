@@ -36,7 +36,10 @@ class Settings(BaseSettings):
 
     # Voice / Audio Settings
     TTS_ENGINE: str = "edge-tts"  # edge-tts, gtts, or web
-    BANGLA_VOICE: str = "bn-BD-NabanitaNeural"  # Natural Bangla voice
+    BANGLA_VOICE: str = "bn-BD-NabanitaNeural"  # Natural sweet Bangla female voice
+    VOICE_RATE: str = "-3%"     # Slightly gentler, calm sisterly pacing
+    VOICE_PITCH: str = "+4Hz"   # Warm, soft, pleasant tonal lift
+    VOICE_VOLUME: str = "+4%"   # Clear yet gentle presence
     WHISPER_MODEL: str = "base"
 
     # RAG Settings

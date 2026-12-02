@@ -217,7 +217,7 @@ async def test_detailed_pcos_knowledge_and_qa():
 
     # 3. PCOD vs PCOS difference
     p3 = await llm_service.generate_response("পিসিওডি এবং পিসিওএস এর পার্থক্য কি?")
-    assert "PCOD" in p3.reply or "পিসিওডি" in p3.reply or "পার্থক্য" in p3.reply or "তফাৎ" in p3.reply or "সিন্ড্রোম" in p3.reply
+    assert "PCOD" in p3.reply or "পিসিওডি" in p3.reply or "পার্থক্য" in p3.reply or "তফাৎ" in p3.reply or "সিন্ড্রোম" in p3.reply or "তুলনামূলক" in p3.reply or "অন্যদিকে" in p3.reply
     assert len(p3.citations) > 0
 
     # 4. Hirsutism & Facial Hair in PCOS

@@ -14,7 +14,13 @@ _AUDIO_CACHE: OrderedDict[str, str] = OrderedDict()
 _MAX_CACHE_SIZE = 128
 
 def _get_cache_key(text: str) -> str:
-    return hashlib.md5(text.encode("utf-8")).hexdigest()
+    engine = getattr(settings, "TTS_ENGINE", "edge-tts").lower()
+    voice = getattr(settings, "BANGLA_VOICE", "bn-BD-NabanitaNeural")
+    rate = getattr(settings, "VOICE_RATE", "-3%")
+    pitch = getattr(settings, "VOICE_PITCH", "+4Hz")
+    volume = getattr(settings, "VOICE_VOLUME", "+4%")
+    raw = f"{engine}|{voice}|{rate}|{pitch}|{volume}|{text}"
+    return hashlib.md5(raw.encode("utf-8")).hexdigest()
 
 def normalize_bangla_speech_text(text: str) -> str:
     """
@@ -146,10 +152,10 @@ def normalize_bangla_speech_text(text: str) -> str:
     text = re.sub(rf'(?<![০-৯])৯\s*{unit_pattern}', r'নয় \1', text)
     text = re.sub(rf'(?<![০-৯])১০\s*{unit_pattern}', r'দশ \1', text)
 
-    # Conversational vocative micro-pauses for tender, human sisterly cadence
+    # Conversational vocative micro-pauses for tender, sweet sisterly cadence
     # e.g., "আপু শোনো" -> "আপু, শোনো"
     text = re.sub(
-        r'(?<![\u0980-\u09ffA-Za-z])(আপু|শোনো|মনে রেখো|দেখো|আচ্ছা|হ্যাঁ|সই|চিন্তা করো না|ভয় পেও না)\s+(?![!,?.।])',
+        r'(?<![\u0980-\u09ffA-Za-z])(আপু|শোনো|শোনো আপু|মনে রেখো|দেখো|আচ্ছা|হ্যাঁ|সই|চিন্তা করো না|ভয় পেও না|ভয় পেও না|মন খারাপ করো না|আমি পাশে আছি)\s+(?![!,?.।])',
         r'\1, ',
         text
     )
@@ -170,10 +176,10 @@ def normalize_bangla_speech_text(text: str) -> str:
 
     return text
 
-def smart_speech_truncate(text: str, max_chars: int = 220) -> str:
+def smart_speech_truncate(text: str, max_chars: int = 260) -> str:
     """
-    Truncates speech text to 2-3 crisp, natural sentences (max ~220 characters).
-    Ensures rapid synthesis under 2 seconds and pleasant mobile voice listening.
+    Truncates speech text to 2-3 crisp, warm sentences (max ~260 characters).
+    Ensures rapid neural synthesis and sweet mobile voice listening without cutting mid-thought.
     """
     if len(text) <= max_chars:
         return text
@@ -191,19 +197,19 @@ def smart_speech_truncate(text: str, max_chars: int = 220) -> str:
 
 async def text_to_speech_base64(text: str) -> Optional[str]:
     """
-    Converts Bangla text to MP3 audio encoded in base64 with strict low-latency timeouts:
+    Converts Bangla text to MP3 audio encoded in base64 with sweet neural voice & low-latency timeouts:
     1. Instant LRU cache lookup (0ms)
-    2. High-speed gTTS or Edge-TTS with 2.0s strict timeout
-    3. Non-blocking fallback ensuring the user never waits more than ~2-3s for voice
+    2. Sweet neural Edge-TTS (`bn-BD-NabanitaNeural`, warm prosody) with 4.5s timeout
+    3. Fast gTTS fallback ensuring the user never waits without audio
     """
     if not text:
         return None
 
     start_time = time.time()
 
-    # Normalize for acoustic natural speech and keep concise for sub-2s synthesis
+    # Normalize for acoustic natural speech and keep concise for pleasant cadence
     clean_text = normalize_bangla_speech_text(text)
-    clean_text = smart_speech_truncate(clean_text, max_chars=220)
+    clean_text = smart_speech_truncate(clean_text, max_chars=260)
 
     if not clean_text:
         return None
@@ -219,8 +225,8 @@ async def text_to_speech_base64(text: str) -> Optional[str]:
         temp_path = temp_file.name
 
     try:
-        # Prefer fast gTTS or Edge-TTS with strict timeout
-        engine = getattr(settings, "TTS_ENGINE", "gtts").lower()
+        # Prefer sweet neural Edge-TTS with warm sisterly prosody
+        engine = getattr(settings, "TTS_ENGINE", "edge-tts").lower()
         success = False
 
         if engine == "edge-tts":
@@ -229,11 +235,12 @@ async def text_to_speech_base64(text: str) -> Optional[str]:
                 communicate = edge_tts.Communicate(
                     clean_text,
                     voice=settings.BANGLA_VOICE,
-                    rate="+4%",
-                    pitch="+1Hz"
+                    rate=getattr(settings, "VOICE_RATE", "-3%"),
+                    pitch=getattr(settings, "VOICE_PITCH", "+4Hz"),
+                    volume=getattr(settings, "VOICE_VOLUME", "+4%"),
                 )
-                # Strict 2.0s timeout on overseas websocket
-                await asyncio.wait_for(communicate.save(temp_path), timeout=2.0)
+                # 4.5s timeout allows neural synthesis to complete cleanly on mobile networks
+                await asyncio.wait_for(communicate.save(temp_path), timeout=4.5)
                 if os.path.exists(temp_path) and os.path.getsize(temp_path) > 0:
                     success = True
             except Exception as e:

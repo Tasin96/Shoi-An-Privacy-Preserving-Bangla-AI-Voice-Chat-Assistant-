@@ -28,9 +28,15 @@ jobs:
       run: |
         python backend/ml/pcos/train.py
 
-    - name: Ingest Knowledge Base
+    - name: Ingest Knowledge Base & Train RAG Index
       run: |
         python backend/knowledge_base/ingest.py
+        python backend/knowledge_base/train_rag.py
+
+    - name: Train Emotional & Clinical Safety Models
+      run: |
+        python backend/ml/emotional/train.py
+        python backend/ml/crisis/train.py
 
     - name: Run Test Suite
       run: |

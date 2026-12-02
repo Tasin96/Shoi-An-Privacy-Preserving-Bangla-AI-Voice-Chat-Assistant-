@@ -55,6 +55,14 @@ def ingest_medical_documents():
         json.dump(all_chunks, f, ensure_ascii=False, indent=2)
 
     print(f"Successfully ingested and processed {len(all_chunks)} medical knowledge chunks.")
+
+    try:
+        from app.services.rag import rag_service
+        rag_service.reload()
+        rag_service.save_vector_index()
+    except Exception as e:
+        print(f"RAG vector index build note: {e}")
+
     return len(all_chunks)
 
 if __name__ == "__main__":

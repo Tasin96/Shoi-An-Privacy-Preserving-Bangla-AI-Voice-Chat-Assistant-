@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'core/api_client.dart';
 import 'core/theme.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/voice_chat/voice_chat_screen.dart';
@@ -32,7 +33,60 @@ class ShoiApp extends StatelessWidget {
         Locale('bn', 'BD'),
         Locale('en', 'US'),
       ],
-      home: const MainNavigationHolder(),
+      home: const _AuthGate(),
+    );
+  }
+}
+
+class _AuthGate extends StatefulWidget {
+  const _AuthGate();
+
+  @override
+  State<_AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<_AuthGate> {
+  late final Future<bool> _authCheckFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _authCheckFuture = _hasValidSession();
+  }
+
+  Future<bool> _hasValidSession() async {
+    final token = await ShoiApiClient.getToken();
+    if (token == null || token.isEmpty) return false;
+    try {
+      final res = await ShoiApiClient.get('/auth/me');
+      if (res.statusCode == 401 || res.statusCode == 403) {
+        await ShoiApiClient.clearAuth();
+        return false;
+      }
+      return true;
+    } catch (_) {
+      // Keep locally stored token usable if backend is temporarily unreachable
+      return true;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<bool>(
+      future: _authCheckFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            body: Center(
+              child: CircularProgressIndicator(color: ShoiTheme.primaryColor),
+            ),
+          );
+        }
+        if (snapshot.data == true) {
+          return const MainNavigationHolder();
+        }
+        return const OnboardingScreen();
+      },
     );
   }
 }
@@ -56,13 +110,21 @@ class _MainNavigationHolderState extends State<MainNavigationHolder> {
     SettingsScreen(),
   ];
 
+  void _switchTab(int index) {
+    if (!mounted || index < 0 || index >= _screens.length) return;
+    setState(() => _currentIndex = index);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _screens[_currentIndex],
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _screens,
+      ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
-        onTap: (index) => setState(() => _currentIndex = index),
+        onTap: _switchTab,
         type: BottomNavigationBarType.fixed,
         selectedItemColor: ShoiTheme.primaryColor,
         unselectedItemColor: Colors.grey,

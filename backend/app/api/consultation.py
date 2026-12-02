@@ -110,7 +110,7 @@ def book_consultation(
         raise HTTPException(status_code=404, detail="Doctor not found")
 
     try:
-        sched_time = datetime.fromisoformat(req.scheduled_at)
+        sched_time = datetime.fromisoformat(req.scheduled_at.strip().replace("Z", "+00:00"))
     except Exception:
         sched_time = datetime.now(timezone.utc) + timedelta(days=2)
 
@@ -182,12 +182,15 @@ def get_user_appointments(
 def add_consultation_notes(
     consultation_id: str,
     req: ConsultationNoteRequest,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """Updates consultation with doctor's clinical findings and follow-up guidance."""
     c = db.query(Consultation).filter(Consultation.id == consultation_id).first()
     if not c:
         raise HTTPException(status_code=404, detail="Consultation not found")
+    if c.patient_id != current_user.id and current_user.role not in {"doctor", "admin"}:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="অনুমতি নেই")
     c.doctor_notes = req.doctor_notes
     c.followup_instructions = req.followup_instructions
     c.status = "completed"

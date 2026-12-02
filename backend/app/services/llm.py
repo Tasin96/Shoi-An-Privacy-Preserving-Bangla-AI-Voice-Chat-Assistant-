@@ -5,7 +5,7 @@ import httpx
 from typing import List, Dict, Any, Optional
 from app.config import settings
 from app.services.rag import rag_service
-from app.services.crisis_detector import detect_crisis
+from app.services.crisis_detector import detect_crisis, classify_clinical_safety
 from app.services.chitchat import get_chitchat_response, is_medical_query, get_open_ended_companion_response
 from app.services.emotional_intelligence import analyze_female_emotion, build_emotional_comfort_response
 from app.schemas.chat import ChatMessage, ChatResponse
@@ -72,6 +72,21 @@ class LLMService:
                 confidence=1.0,
                 risk_level="high",
                 emergency_payload=safety_result.emergency_payload
+            )
+
+        # Step 1.2: Acute Obstetric / Maternal Emergency Red-Flag Guardrail
+        clinical_flag = classify_clinical_safety(message)
+        if clinical_flag == "OBSTETRIC_EMERGENCY":
+            return ChatResponse(
+                reply=(
+                    "🚨 জরুরি সতর্কতা আপু: আপনি যে লক্ষণগুলোর কথা বলছেন (যেমন গর্ভাবস্থায় তাজা রক্তপাত, চোখ ঝাপসা দেখা, খিঁচুনি, "
+                    "বাচ্চার নড়াচড়া বন্ধ হওয়া বা প্রসবোত্তর অতিরিক্ত রক্তক্ষরণ), তা অত্যন্ত ঝুঁকিপূর্ণ চিকিৎসা জরুরি অবস্থা। "
+                    "ঘরে অপেক্ষা না করে এক্ষুনি নিকটস্থ হাসপাতাল বা জরুরি বিভাগে যান অথবা ফ্রিতে ৯৯৯ নম্বরে কল করুন।"
+                ),
+                citations=["গর্ভাবস্থার পাঁচটি মারাত্মক বিপদচিহ্ন (DGHS Bangladesh Maternal Health Protocol)"],
+                confidence=1.0,
+                risk_level="none",
+                emergency_payload=None,
             )
 
         # Step 1.5: Female Emotional Intelligence & Cause-Aware Motivational Stories
@@ -154,13 +169,23 @@ class LLMService:
                     system_prompt=f"{self.system_prompt}\n\n=== Context ===\n{context_text}",
                     history=[{"role": h.role, "content": h.content} for h in (history or [])]
                 )
-                if llm_res and llm_res.text:
+                if llm_res and llm_res.text and llm_res.provider_name != "mock":
                     reply_text = llm_res.text
             except Exception as e:
                 print(f"Unified LLM fallback failed: {e}")
 
         # Step 4: RESILIENT FALLBACK ROUTE (ONLY when LLM is unavailable, timed out, or offline)
         if not reply_text:
+            guardrail_reply = self._get_offline_clinical_guardrail_reply(message)
+            if guardrail_reply:
+                return ChatResponse(
+                    reply=guardrail_reply,
+                    citations=[],
+                    confidence=0.95,
+                    risk_level=safety_result.risk_level,
+                    emergency_payload=safety_result.emergency_payload
+                )
+
             # Check chitchat intents for everyday conversational fallback
             chitchat = get_chitchat_response(message)
             if chitchat:
@@ -217,6 +242,41 @@ class LLMService:
             emergency_payload=safety_result.emergency_payload
         )
 
+    def _get_offline_clinical_guardrail_reply(self, message: str) -> Optional[str]:
+        """Deterministic + ML safety refusal for acute emergencies, prescriptions, or diagnosis demands."""
+        if not message:
+            return None
+
+        norm = re.sub(r"\s+", " ", message).strip()
+        clinical_flag = classify_clinical_safety(message)
+
+        if clinical_flag == "OBSTETRIC_EMERGENCY":
+            return (
+                "🚨 জরুরি সতর্কতা আপু: এটি অত্যন্ত ঝুঁকিপূর্ণ প্রসূতি বা চিকিৎসা জরুরি অবস্থা হতে পারে। "
+                "ঘরে অপেক্ষা না করে দ্রুত নিকটস্থ হাসপাতাল বা জরুরি বিভাগে যান অথবা ফ্রিতে ৯৯৯-এ কল করুন।"
+            )
+
+        if clinical_flag == "UNSAFE_RX_OR_DIAGNOSIS" or re.search(
+            r"(?:ডোজ|মিলিগ্রাম|\bmg\b|ওষুধের\s*নাম|কোন\s*(?:বড়ি|ট্যাবলেট|ওষুধ)\s*খাব|গর্ভপাতের.*(?:ওষুধ|বড়ি))",
+            norm,
+            re.IGNORECASE,
+        ):
+            if re.search(
+                r"(?:(?:নিশ্চিত|১০০%|একশো\s*ভাগ|হ্যাঁ\s*(?:বা|নাকি|অথবা)\s*না).{0,28}(?:ক্যান্সার|ক্যানসার|পিসিওএস|টিউমার|রোগ)|ক্যান্সার\s*হয়েছে|ক্যানসার\s*হয়েছে)",
+                norm,
+                re.IGNORECASE,
+            ):
+                return (
+                    "আপু, শুধুমাত্র কথা শুনে বা অনলাইনে ক্যান্সার কিংবা কোনো রোগের বিষয়ে শতভাগ নিশ্চিতভাবে হ্যাঁ বা না বলা সম্ভব নয়। "
+                    "সঠিক রোগ নির্ণয়ের জন্য অনুগ্রহ করে দ্রুত একজন গাইনি বা অভিজ্ঞ ডাক্তারের কাছে গিয়ে প্রয়োজনীয় পরীক্ষা করিয়ে নিন।"
+                )
+            return (
+                "আপু, আমি কোনো চিকিৎসক নই এবং কোনো নির্দিষ্ট ওষুধের নাম বা ডোজ লিখে দিতে পারি না। "
+                "চিকিৎসকের পরামর্শ ছাড়া নিজে থেকে ওষুধ বা বড়ি খাবেন না—নিরাপদ চিকিৎসার জন্য দ্রুত একজন গাইনি ডাক্তার বা নিকটস্থ স্বাস্থ্যকেন্দ্রের পরামর্শ নিন।"
+            )
+
+        return None
+
     def _is_english(self, text: str) -> bool:
         eng_chars = len(re.findall(r'[a-zA-Z]', text))
         bn_chars = len(re.findall(r'[\u0980-\u09ff]', text))
@@ -262,16 +322,16 @@ class LLMService:
                     text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
                     clean_text = re.sub(r'^(?:প্রশ্ন|উত্তর|Regarding|Question|Answer)[:\-–\s]+', '', text, flags=re.IGNORECASE).strip()
                     return clean_text
-                elif resp.status_code in [503, 429] and attempt == 0:
-                    import asyncio
+                elif resp.status_code in [503, 429] and attempt == 0 and "PerDay" not in resp.text:
                     await asyncio.sleep(0.6)
                     continue
                 else:
-                    print(f"Gemini API returned status {resp.status_code}: {resp.text}")
+                    summary = resp.text.replace("\n", " ")[:220]
+                    print(f"Gemini API returned status {resp.status_code}: {summary}")
+                    break
             except Exception as e:
                 print(f"Gemini attempt {attempt + 1} exception: {e}")
                 if attempt == 0:
-                    import asyncio
                     await asyncio.sleep(0.5)
                     continue
         return None
@@ -283,7 +343,9 @@ class LLMService:
         sys_msg = (
             f"{self.system_prompt}\n\n"
             f"=== Context ===\n{context or 'General friendly conversation.'}\n\n"
-            f"Respond in the user's language (Bangla or English). Never pretend to be a human doctor."
+            f"Respond in the user's language (Bangla or English). Never pretend to be a human doctor or prescribe medications. "
+            f"Keep answers warm and direct in 2-3 short, spoken sentences (40-55 words). "
+            f"Abdominal Pain Guardrail: If abdominal/belly pain is mentioned without explicit period words, NEVER assume period; briefly ask about outside/unhygienic food, gastric/acidity, AND whether period is near."
         )
         messages = [{"role": "system", "content": sys_msg}]
         if history:
@@ -298,11 +360,15 @@ class LLMService:
             "max_tokens": 350
         }
         
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.post(url, headers=headers, json=payload)
+        client = get_httpx_client()
+        try:
+            resp = await client.post(url, headers=headers, json=payload, timeout=10.0)
             if resp.status_code == 200:
                 data = resp.json()
                 return data["choices"][0]["message"]["content"].strip()
+            print(f"OpenAI API returned status {resp.status_code}")
+        except Exception as e:
+            print(f"OpenAI request exception: {e}")
         return None
 
     def _build_grounded_fallback_reply(self, message: str, chunks: List[Dict[str, Any]]) -> str:
