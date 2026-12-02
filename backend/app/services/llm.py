@@ -127,17 +127,29 @@ class LLMService:
                     emergency_payload=None
                 )
 
-        # Multi-turn context resolution for short voice follow-ups
+        # Multi-turn context resolution for elliptical follow-ups (skip if message names a new topic)
         effective_query = message
-        if history and len(message.strip().split()) <= 5:
+        if (
+            history
+            and len(message.strip().split()) <= 12
+            and not rag_service.has_standalone_clinical_topic(message)
+        ):
             last_user_msg = next((h.content for h in reversed(history) if h.role == "user"), None)
             if last_user_msg:
                 effective_query = f"{last_user_msg} {message}"
 
         # Step 2: RAG Retrieval for Medical/Health Context
-        chunks, is_confident = rag_service.retrieve(effective_query, top_k=2)
+        chunks, is_confident = rag_service.retrieve(effective_query, top_k=3)
         citations = [f"{c['title']} ({c['source']})" for c in chunks] if is_confident else []
-        context_text = "\n\n".join([f"[{c['title']} - {c['source']}]:\n{c['text']}" for c in chunks]) if chunks else ""
+        if is_confident and chunks:
+            focused_excerpt = rag_service.extract_focused_answer(effective_query, chunks, max_chars=580)
+            full_context = "\n\n".join([f"[{c['title']} - {c['source']}]:\n{c['text']}" for c in chunks])
+            context_text = (
+                f"=== Direct Focus Extract ===\n{focused_excerpt}\n\n"
+                f"=== Supporting Evidence ===\n{full_context}"
+            )
+        else:
+            context_text = ""
 
         has_llm_key = bool(settings.GEMINI_API_KEY or settings.OPENAI_API_KEY)
         reply_text = None
@@ -271,7 +283,7 @@ class LLMService:
                     "সঠিক রোগ নির্ণয়ের জন্য অনুগ্রহ করে দ্রুত একজন গাইনি বা অভিজ্ঞ ডাক্তারের কাছে গিয়ে প্রয়োজনীয় পরীক্ষা করিয়ে নিন।"
                 )
             return (
-                "আপু, আমি কোনো চিকিৎসক নই এবং কোনো নির্দিষ্ট ওষুধের নাম বা ডোজ লিখে দিতে পারি না। "
+                "আপু, আমি কোনো চিকিৎসক নই এবং কোনো নির্দিষ্ট ওষুধের নাম বা ডোজ নির্ধারণ করতে পারি না। "
                 "চিকিৎসকের পরামর্শ ছাড়া নিজে থেকে ওষুধ বা বড়ি খাবেন না—নিরাপদ চিকিৎসার জন্য দ্রুত একজন গাইনি ডাক্তার বা নিকটস্থ স্বাস্থ্যকেন্দ্রের পরামর্শ নিন।"
             )
 
@@ -284,17 +296,17 @@ class LLMService:
 
     async def _call_gemini(self, message: str, context: str, history: Optional[List[ChatMessage]]) -> Optional[str]:
         model = getattr(settings, "GEMINI_MODEL", None) or getattr(settings, "LLM_MODEL", "gemini-flash-lite-latest")
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={settings.GEMINI_API_KEY}"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         
         sys_instruction = (
             f"{self.system_prompt}\n\n"
             f"=== Medical Health Context (WHO/DGHS) ===\n{context or 'No clinical context, friendly guidance.'}\n\n"
             f"Instructions:\n"
-            f"1. You are Shoi (সই), a warm, compassionate, sisterly reproductive health AI assistant for women in Bangladesh.\n"
-            f"2. Never repeat or echo the user's question; deliver direct, friendly, and practical advice.\n"
+            f"1. You are Shoi (সই), a caring, warm, human-sounding elder sister ('আপু') talking over voice with women in Bangladesh.\n"
+            f"2. Identify the exact point the user is asking for (timing/age/duration, yes/no safety, cause, remedy/action, food, or diagnostic test) and directly answer THAT point in your very first sentence without repeating or echoing the question.\n"
             f"3. Never pretend to be a licensed medical doctor or prescribe prescription drugs. Recommend consulting a qualified gynecologist when appropriate.\n"
-            f"4. Language: Always respond in natural, sympathetic Bengali (or English if user queries in English).\n"
-            f"5. Speed & Brevity: Keep your answer warm and direct in 2-3 short, spoken sentences (maximum 40-55 words) so that mobile voice users hear their answer fast without long listening delays.\n"
+            f"4. Language & Natural Voice Style: Always speak in everyday, tender Bengali (or English if user queries in English). Avoid robotic 'প্রথমত/দ্বিতীয়ত' numbered lists or parenthetical English glosses like '(PCOS)' in Bangla speech; use gentle commas and natural conversational transitions.\n"
+            f"5. Spoken Flow & Brevity: Answer warmly in 2-4 complete conversational sentences (45-65 words) with calming reassurance so voice replies feel human and soothing.\n"
             f"6. Abdominal Pain Guardrail: If abdominal/belly pain is mentioned without explicit period words, NEVER assume period; briefly ask about outside/unhygienic food, gastric/acidity, AND whether period is near."
         )
         
@@ -308,19 +320,25 @@ class LLMService:
         payload = {
             "system_instruction": {"parts": [{"text": sys_instruction}]},
             "contents": contents,
-            "generationConfig": {"temperature": 0.3, "maxOutputTokens": 220}
+            "generationConfig": {"temperature": 0.3, "maxOutputTokens": 650}
         }
         
         timeout_val = getattr(settings, "LLM_TIMEOUT_SECONDS", 10.0)
         client = get_httpx_client()
+        headers = {"x-goog-api-key": settings.GEMINI_API_KEY}
         # Attempt with 1 retry for transient spikes (503/429)
         for attempt in range(2):
             try:
-                resp = await client.post(url, json=payload, timeout=timeout_val)
+                resp = await client.post(url, json=payload, headers=headers, timeout=timeout_val)
                 if resp.status_code == 200:
                     data = resp.json()
-                    text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+                    cand = (data.get("candidates") or [{}])[0]
+                    parts = cand.get("content", {}).get("parts", [])
+                    text = " ".join(p.get("text", "") for p in parts if not p.get("thought") and p.get("text")).strip()
                     clean_text = re.sub(r'^(?:প্রশ্ন|উত্তর|Regarding|Question|Answer)[:\-–\s]+', '', text, flags=re.IGNORECASE).strip()
+                    if len(clean_text) < 20 and len(message.strip()) >= 12:
+                        print(f"Gemini returned truncated reply ({len(clean_text)} chars), falling back to grounded RAG...")
+                        return None
                     return clean_text
                 elif resp.status_code in [503, 429] and attempt == 0 and "PerDay" not in resp.text:
                     await asyncio.sleep(0.6)
@@ -343,8 +361,8 @@ class LLMService:
         sys_msg = (
             f"{self.system_prompt}\n\n"
             f"=== Context ===\n{context or 'General friendly conversation.'}\n\n"
-            f"Respond in the user's language (Bangla or English). Never pretend to be a human doctor or prescribe medications. "
-            f"Keep answers warm and direct in 2-3 short, spoken sentences (40-55 words). "
+            f"Directly answer what the question asks in Sentence 1 without echoing the question, in everyday, tender conversational Bangla (or English if queried in English) like a supportive elder sister. "
+            f"Avoid stiff 'প্রথমত/দ্বিতীয়ত' bullets or parenthetical English medical jargon in Bangla; keep it warm, caring, and spoken-natural in 2-4 complete sentences. Never prescribe medications or claim to diagnose. "
             f"Abdominal Pain Guardrail: If abdominal/belly pain is mentioned without explicit period words, NEVER assume period; briefly ask about outside/unhygienic food, gastric/acidity, AND whether period is near."
         )
         messages = [{"role": "system", "content": sys_msg}]
@@ -376,8 +394,12 @@ class LLMService:
         Creates an empathetic, medically precise bilingual response using matched knowledge base chunks.
         Strictly provides the direct answer without repeating or echoing the user's question.
         """
+        focused = rag_service.extract_focused_answer(message, chunks, max_chars=580)
+        if rag_service._looks_english(message) and focused:
+            return focused
+
         top_chunk = chunks[0]
-        raw_ans = top_chunk.get("answer") or top_chunk.get("text", "")
+        raw_ans = focused or top_chunk.get("answer") or top_chunk.get("text", "")
 
         # Clean any stray "প্রশ্ন: ... \n\nউত্তর:" or "Regarding '...':"
         clean_ans = raw_ans
@@ -388,14 +410,13 @@ class LLMService:
         clean_ans = re.sub(r'\s*\([^\)]*সূত্র:[^\)]*\)', '', clean_ans).strip()
         clean_ans = re.sub(r'\s*\([^\)]*Source:[^\)]*\)', '', clean_ans).strip()
 
-        if self._is_english(message):
+        if rag_service._looks_english(message):
             return clean_ans
 
-        greeting = "আপু, "
-        if clean_ans.startswith("আপু"):
-            body = clean_ans
-        else:
-            body = f"{greeting}{clean_ans}"
-        return body
+        # Avoid duplicate vocative ("আপু, শোনো আপু..." or "আপু, ... নয় আপু।") when chunk already includes it
+        opening_window = clean_ans[:75]
+        if re.search(r"^(?:আপু|সই|শোনো|মনে রেখো|প্রিয়)", clean_ans) or "আপু" in opening_window:
+            return clean_ans
+        return f"আপু, {clean_ans}"
 
 llm_service = LLMService()

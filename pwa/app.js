@@ -84,7 +84,7 @@ function escapeHtml(str) {
 
 function applyAudioOutputSettings() {
   if (!audioPlayer) return;
-  audioPlayer.playbackRate = isSlowSpeed ? 0.88 : 0.98;
+  audioPlayer.playbackRate = isSlowSpeed ? 0.85 : 1.0;
   audioPlayer.volume = isEarpieceMode ? 0.35 : 1.0;
   if (isEarpieceMode && earpieceDeviceId && typeof audioPlayer.setSinkId === 'function') {
     audioPlayer.setSinkId(earpieceDeviceId).catch(() => {});
@@ -540,6 +540,37 @@ async function startHoldCapture() {
       const { mimeType, ext } = getSupportedRecordingMime();
       audioChunks = [];
       captureMode = 'mediarecorder';
+      speechFinalText = '';
+      speechInterimText = '';
+      if (hasSpeechRec) {
+        try {
+          const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+          const hintSr = new SR();
+          hintSr.lang = 'bn-BD';
+          hintSr.continuous = true;
+          hintSr.interimResults = true;
+          hintSr.onresult = (event) => {
+            let fTxt = '';
+            let iTxt = '';
+            for (let i = 0; i < event.results.length; i++) {
+              const seg = event.results[i][0].transcript;
+              if (event.results[i].isFinal) fTxt += seg + ' ';
+              else iTxt += seg;
+            }
+            speechFinalText = fTxt.trim();
+            speechInterimText = iTxt.trim();
+            const preview = `${speechFinalText} ${speechInterimText}`.trim();
+            if (preview && isHolding) {
+              voiceStatusText.textContent = `🎙️ "${preview}"`;
+            }
+          };
+          hintSr.onerror = () => {};
+          activeSpeechRecognition = hintSr;
+          hintSr.start();
+        } catch (_) {
+          activeSpeechRecognition = null;
+        }
+      }
 
       mediaRecorder = mimeType
         ? new MediaRecorder(stream, { mimeType })
@@ -570,15 +601,20 @@ async function startHoldCapture() {
         const finalMime = (mediaRecorder && mediaRecorder.mimeType) || mimeType || 'audio/webm';
         const uploadExt = finalMime.includes('mp4') ? 'mp4' : (finalMime.includes('ogg') ? 'ogg' : ext);
         const audioBlob = new Blob(audioChunks, { type: finalMime });
+        const capturedHint = `${speechFinalText} ${speechInterimText}`.trim();
 
-        if (audioBlob.size < 350) {
+        if (audioBlob.size < 350 && !capturedHint) {
           setVoiceState('idle');
           voiceStatusText.textContent = 'কোনো কথা শোনা যায়নি। আবার বোতাম চেপে ধরে বলুন।';
           return;
         }
 
         setVoiceState('thinking');
-        await sendVoiceAudio(audioBlob, `voice_query.${uploadExt}`);
+        if (audioBlob.size < 350 && capturedHint) {
+          await sendVoiceQuery(capturedHint);
+        } else {
+          await sendVoiceAudio(audioBlob, `voice_query.${uploadExt}`, capturedHint);
+        }
       };
 
       mediaRecorder.onerror = (ev) => {
@@ -639,6 +675,10 @@ function finishHoldCapture() {
   discardPendingAudio = (holdDuration < 250);
 
   if (captureMode === 'mediarecorder' && mediaRecorder) {
+    if (activeSpeechRecognition) {
+      try { activeSpeechRecognition.stop(); } catch (_) {}
+      activeSpeechRecognition = null;
+    }
     if (mediaRecorder.state === 'recording') {
       if (!discardPendingAudio) {
         setVoiceState('thinking');
@@ -1078,7 +1118,7 @@ function setupVoiceSpeedToggle() {
       localStorage.setItem('shoi_slow_voice', isSlowSpeed);
       updateVoiceSpeedUI();
       if (audioPlayer) {
-        audioPlayer.playbackRate = isSlowSpeed ? 0.88 : 0.98;
+        audioPlayer.playbackRate = isSlowSpeed ? 0.85 : 1.0;
       }
       showToast(isSlowSpeed ? '🐢 ধীরগতির কণ্ঠস্বর চালু করা হয়েছে' : '🔊 স্বাভাবিক কণ্ঠস্বর চালু করা হয়েছে');
     });
@@ -1184,11 +1224,14 @@ async function sendVoiceQuery(textQuery) {
   }
 }
 
-async function sendVoiceAudio(audioBlob, filename = 'voice_query.webm') {
+async function sendVoiceAudio(audioBlob, filename = 'voice_query.webm', speechHint = '') {
   try {
     const formData = new FormData();
     formData.append('audio_file', audioBlob, filename);
     formData.append('session_id', sessionId);
+    if (speechHint) {
+      formData.append('speech_hint', speechHint);
+    }
 
     const headers = {
       'X-Session-ID': sessionId
@@ -1238,12 +1281,20 @@ function cleanBanglaPhonetics(text) {
   t = t.replace(/\(সূত্র:[^)]*\)/gi, '');
   t = t.replace(/\(Source:[^)]*\)/gi, '');
 
-  // Naturalize bullet items for speech
-  t = t.replace(/(?:^|\n|\s)১[\.\)]\s*/g, '\nপ্রথমত, ');
-  t = t.replace(/(?:^|\n|\s)২[\.\)]\s*/g, '\nদ্বিতীয়ত, ');
-  t = t.replace(/(?:^|\n|\s)৩[\.\)]\s*/g, '\nতৃতীয়ত, ');
-  t = t.replace(/(?:^|\n|\s)৪[\.\)]\s*/g, '\nচতুর্থত, ');
-  t = t.replace(/(?:^|\n|\s)৫[\.\)]\s*/g, '\nপঞ্চমত, ');
+  // Keep pure English voice fallback crisp without Bangla digit/word injection
+  if (!/[\u0980-\u09ff]/.test(t)) {
+    return t.replace(/[*#`~>\[\]]/g, '').replace(/[•\-–—]+/g, ', ').replace(/\s+/g, ' ').trim();
+  }
+
+  // Strip redundant parenthetical English clinical terms after Bangla text
+  t = t.replace(/([\u0980-\u09ff])\s*\([A-Za-z0-9\s,\-/\.:;&+%+'"]+\)/g, '$1');
+
+  // Naturalize bullet items for warm spoken transitions
+  t = t.replace(/[:,;]?\s*(?:^|\n|\s)১[\.\)]\s*/g, '। শুরুতেই, ');
+  t = t.replace(/[:,;]?\s*(?:^|\n|\s)২[\.\)]\s*/g, '। আর হ্যাঁ, ');
+  t = t.replace(/[:,;]?\s*(?:^|\n|\s)৩[\.\)]\s*/g, '। এর সাথে, ');
+  t = t.replace(/[:,;]?\s*(?:^|\n|\s)৪[\.\)]\s*/g, '। আরেকটা কথা, ');
+  t = t.replace(/[:,;]?\s*(?:^|\n|\s)৫[\.\)]\s*/g, '। সবশেষে, ');
   t = t.replace(/(?:^|\n|\s)[•\-\*]\s*/g, ', ');
 
   // English acronyms to Bangla phonetics
@@ -1255,6 +1306,7 @@ function cleanBanglaPhonetics(text) {
   t = t.replace(/\bSMS\b|\bsms\b/gi, 'এসএমএস');
   t = t.replace(/\bWHO\b|\bwho\b/gi, 'হু');
   t = t.replace(/\bDGHS\b|\bdghs\b/gi, 'ডিজিএইচএস');
+  t = t.replace(/\bUTI\b|\buti\b/gi, 'ইউটিআই');
   t = t.replace(/\bDr\.?|\bdr\.?/gi, 'ডাক্তার');
   t = t.replace(/\bapp\b/gi, 'অ্যাপ');
   t = t.replace(/\b999\b/g, 'নয় নয় নয়');
@@ -1264,10 +1316,12 @@ function cleanBanglaPhonetics(text) {
   const enToBn = {'0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯'};
   t = t.replace(/[0-9]/g, digit => enToBn[digit] || digit);
   t = t.replace(/([০-৯]+)\s*[-–—]\s*([০-৯]+)/g, '$1 থেকে $2');
+  t = t.replace(/%/g, ' শতাংশ');
 
-  // Remove markdown symbols
+  // Remove markdown symbols and tidy leading punctuation
   t = t.replace(/[*#`~>\[\]]/g, '');
-  t = t.replace(/[-–—]/g, ', ');
+  t = t.replace(/[-–—:]/g, ', ');
+  t = t.replace(/^[,;:\s।]+/, '');
   return t.trim();
 }
 
@@ -1296,6 +1350,7 @@ function speakNativeText(text) {
     v.lang.startsWith('bn') || 
     v.name.includes('Bangla') || 
     v.name.includes('Bengali') || 
+    v.name.includes('Tanishaa') || 
     v.name.includes('Nabanita')
   );
 
@@ -1306,9 +1361,10 @@ function speakNativeText(text) {
       return;
     }
     const currentText = sentences[currentIndex++];
+    const isBanglaChunk = /[\u0980-\u09ff]/.test(currentText);
     const utterance = new SpeechSynthesisUtterance(currentText);
-    utterance.lang = 'bn-BD';
-    if (bnVoice) utterance.voice = bnVoice;
+    utterance.lang = isBanglaChunk ? 'bn-BD' : 'en-US';
+    if (isBanglaChunk && bnVoice) utterance.voice = bnVoice;
     utterance.rate = isSlowSpeed ? 0.80 : 0.90;
     utterance.pitch = 1.08;
     if (isEarpieceMode) {

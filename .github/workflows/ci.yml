@@ -9,6 +9,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: backend
 
     steps:
     - uses: actions/checkout@v4
@@ -23,6 +25,11 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install -r backend/requirements.txt
+
+    - name: Static & DOM Integrity Checks
+      run: |
+        python -m compileall -q backend/app
+        python scripts/check_dom_ids.py
 
     - name: Train PCOS ML Model
       run: |
@@ -40,7 +47,7 @@ jobs:
 
     - name: Run Test Suite
       run: |
-        python -m pytest
+        python -m pytest backend/tests -q
 
     - name: Benchmark Crisis Detection
       run: |

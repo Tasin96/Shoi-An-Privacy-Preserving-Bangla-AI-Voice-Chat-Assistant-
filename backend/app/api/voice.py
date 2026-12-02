@@ -215,9 +215,23 @@ def handle_voice_cycle_dialogue(
             {"status": "prompt_date", "summary": "পিরিয়ড শুরু হওয়ার দিন বলুন"}
         )
 
-    # 3. Informational queries bypass cycle tracking
-    is_informative_question = bool(re.search(r"(\?|কী|কি\s|কেন|উপায়|কেমন|উচিত|কখন|পরামর্শ|পদ্ধতি|লক্ষণ|কারণ)", norm)) and not re.search(r"(শুরু|শেষ|হচ্ছে|হয়েছে|হইছে|হয়নি|ডেট)", norm)
-    if is_informative_question:
+    # 3. Informational & medical questions bypass cycle logging unless explicit save/track intent is present
+    wants_tracking_log = bool(
+        re.search(r"(সংরক্ষণ|সেভ|রেকর্ড|লিখে\s*রাখো|হিসাব\s*রাখ|ট্র্যাক|ক্যালেন্ডার)", norm)
+    )
+    has_question_or_clinical_intent = bool(
+        re.search(
+            r"(\?|কেন|কী\s*কারণ|কারণ\s*কী|কীভাবে|কিভাবে|কী\s*করব|কি\s*করব|কী\s*করা|কি\s*করা|"
+            r"কী\s*খেতে|কি\s*খেতে|কী\s*খাব|উপায়|করণীয়|কেমন\s*উচিত|উচিত|পরামর্শ|পদ্ধতি|"
+            r"লক্ষণ|স্বাভাবিক|বিপজ্জনক|সমস্যা|ওষুধ|চিকিৎসা|ডাক্তার|পরীক্ষা|টেস্ট|"
+            r"থাইরয়েড|পিসিওএস|পিসিওডি|এন্ডোমেট্রিওসিস|ফাইব্রয়েড|সিস্ট|স্রাব|চুলকানি|"
+            r"জ্বালাপোড়া|বমি|রক্তপাত|চাকা|ব্যথা|মাথা\s*ঘোরা|দুর্বল|ব্যায়াম|গোসল|প্যাড|"
+            r"গর্ভ|প্রেগন্যান্ট|প্রেগন্যান্সি|why|what|how|remedy|should\s+i)",
+            norm,
+            re.IGNORECASE,
+        )
+    )
+    if has_question_or_clinical_intent and not wants_tracking_log:
         return None
 
     # 4. Period Start Mentions
@@ -366,7 +380,7 @@ def get_voice_capabilities():
     return {
         "asr_available": has_local_whisper or has_cloud_asr,
         "tts_engine": getattr(settings, "TTS_ENGINE", "edge-tts"),
-        "sweet_voice": getattr(settings, "BANGLA_VOICE", "bn-BD-NabanitaNeural"),
+        "sweet_voice": getattr(settings, "BANGLA_VOICE", "bn-IN-TanishaaNeural"),
         "hold_to_talk": True,
     }
 

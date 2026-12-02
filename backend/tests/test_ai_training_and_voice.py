@@ -163,40 +163,64 @@ def test_asr_wav_conditioning_phonetic_cleanup_and_speech_hint_fallback(monkeypa
     cap = client.get("/voice/capabilities").json()
     assert cap["hold_to_talk"] is True
     assert cap["tts_engine"] == "edge-tts"
-    assert cap["sweet_voice"] == "bn-BD-NabanitaNeural"
+    assert cap["sweet_voice"] == "bn-IN-TanishaaNeural"
 
 
 @pytest.mark.asyncio
 async def test_sweet_bangla_reply_voice_prosody_and_edge_tts(monkeypatch):
     assert settings.TTS_ENGINE == "edge-tts"
-    assert settings.BANGLA_VOICE == "bn-BD-NabanitaNeural"
-    assert settings.VOICE_RATE == "-3%"
+    assert settings.BANGLA_VOICE == "bn-IN-TanishaaNeural"
+    assert settings.VOICE_RATE == "-5%"
     assert settings.VOICE_PITCH == "+4Hz"
     assert settings.VOICE_VOLUME == "+4%"
 
-    # Vocative tenderness pause + safety hotline expansion
-    norm = tts.normalize_bangla_speech_text("শোনো আপু ভয় পেও না। ৯৯৯ নম্বরে কল করো।")
-    assert "শোনো," in norm or "শোনো আপু," in norm
+    # Vocative tenderness pause + human transitions + safety hotline + parenthetical English dedup + phonetics
+    norm = tts.normalize_bangla_speech_text(
+        "শোনো আপু ভয় পেও না। ১. ডিসমেনোরিয়া (Dysmenorrhea) ও hormone test ৮০% ভালো হয়। ২. পর্যাপ্ত পানি খাবে। তবে ঠান্ডা এড়িয়ে চলো। ৯৯৯ নম্বরে কল করো।"
+    )
+    assert "শোনো আপু," in norm
+    assert "শুরুতেই," in norm
+    assert "আর হ্যাঁ," in norm
+    assert "প্রথমত" not in norm
+    assert "তবে," in norm
+    assert "Dysmenorrhea" not in norm
+    assert "হরমোন টেস্ট" in norm
+    assert "৮০ শতাংশ" in norm
     assert "নয় নয় নয়" in norm
 
-    # Default speech limit allows 260 chars cleanly on danda boundary
-    long_text = "শোনো আপু, চিন্তা করো না। " + ("সব ঠিক হয়ে যাবে। " * 20)
+    # Dry factual openers get softened warmly for voice without touching emergency guidance
+    assert tts.prepare_spoken_reply("আয়রনযুক্ত খাবার খাওয়া শরীরের জন্য জরুরি।").startswith("শোনো আপু, ")
+    assert tts.prepare_spoken_reply("স্বাস্থ্য নির্দেশিকা অনুযায়ী: প্রতিদিন পর্যাপ্ত পানি পান করুন।").startswith("শোনো আপু, ")
+
+    # Comfort stories are shaped so advice follows the empathy opener cleanly without mid-story cutoffs
+    comfort_story = (
+        "আপু, তোমার কষ্টটা বুঝতে পারছি।\n\n"
+        "🌸 তোমার মন একটু শান্ত করতে তোমাকে একটি অনুপ্রেরণার গল্প শোনাই:\n\n"
+        + ("অনেক লম্বা গল্পের অংশ। " * 30)
+        + "\n\n💡 আপু, মন একটু হালকা করার জন্য আমার ছোট্ট কিছু পরামর্শ:\n"
+        "১. বুক ভরে শ্বাস নাও।\n"
+        "তুমি কখনো একা নও আপু, আমি সবসময় তোমার মনের কথা শুনতে তোমার পাশে আছি।"
+    )
+    shaped = tts.prepare_spoken_reply(comfort_story)
+    assert "অনেক লম্বা গল্পের অংশ" not in shaped
+    assert "বুক ভরে শ্বাস নাও" in shaped
+
+    # Default speech limit allows 380 chars cleanly on danda boundary
+    long_text = "শোনো আপু, চিন্তা করো না। " + ("সব ঠিক হয়ে যাবে। " * 25)
     truncated = tts.smart_speech_truncate(long_text)
-    assert len(truncated) <= 260
+    assert 220 <= len(truncated) <= 380
     assert truncated.endswith("।")
 
-    # Verify Edge-TTS Communicate receives sweet prosody settings & distinct cache key
-    captured = {}
+    # Verify Edge-TTS Communicate uses sweet prosody on primary voice and secondary neural fallback
+    captured = {"calls": []}
 
     class DummyCommunicate:
-        def __init__(self, text, voice, rate, pitch, volume="+0%"):
-            captured["text"] = text
-            captured["voice"] = voice
-            captured["rate"] = rate
-            captured["pitch"] = pitch
-            captured["volume"] = volume
+        def __init__(self, text, **kwargs):
+            captured["calls"].append(kwargs)
 
         async def save(self, path):
+            if len(captured["calls"]) == 1:
+                raise TimeoutError("transient timeout")
             with open(path, "wb") as f:
                 f.write(b"ID3_DUMMY_MP3_SWEET_VOICE")
 
@@ -207,7 +231,11 @@ async def test_sweet_bangla_reply_voice_prosody_and_edge_tts(monkeypatch):
     b64 = await tts.text_to_speech_base64("শোনো আপু, আমি সবসময় তোমার পাশে আছি।")
     assert b64 is not None
     assert len(b64) > 0
-    assert captured["voice"] == "bn-BD-NabanitaNeural"
-    assert captured["rate"] == "-3%"
-    assert captured["pitch"] == "+4Hz"
-    assert captured["volume"] == "+4%"
+    assert len(captured["calls"]) == 2
+    assert captured["calls"][0] == {
+        "voice": "bn-IN-TanishaaNeural",
+        "rate": "-5%",
+        "pitch": "+4Hz",
+        "volume": "+4%",
+    }
+    assert captured["calls"][1] == {"voice": "bn-IN-TanishaaNeural"}

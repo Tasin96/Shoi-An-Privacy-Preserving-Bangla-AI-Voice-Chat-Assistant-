@@ -14,8 +14,14 @@
       "চক্র",
       "২১ থেকে ৩৫ দিন",
       "period cycle",
-      "pad"
-    ]
+      "pad",
+      "normal period",
+      "menstrual cycle",
+      "change sanitary pad",
+      "21 to 35 days",
+      "masik koto din"
+    ],
+    "en_summary": "A normal menstrual cycle ranges from 21 to 35 days, with bleeding lasting 3 to 7 days. Change sanitary pads or clean sun-dried cotton cloths every 4 to 6 hours to prevent infection."
   },
   {
     "id": "menstrual_pain_02",
@@ -31,8 +37,14 @@
       "গরম পানির সেঁক",
       "আদা চা",
       "period pain",
-      "cramps"
-    ]
+      "cramps",
+      "period cramps",
+      "back pain period",
+      "dysmenorrhea",
+      "heating pad",
+      "tolpet betha"
+    ],
+    "en_summary": "Mild to moderate lower abdominal cramps during the first 1-2 days of a period (dysmenorrhea) are normal. Apply a warm heating pad, drink warm water or ginger tea, and see a doctor if pain becomes severe or disrupts daily life."
   },
   {
     "id": "pcos_overview_03",
@@ -48,8 +60,13 @@
       "মুখে লোম",
       "চুল পড়া",
       "লক্ষণ",
-      "ব্যায়াম"
-    ]
+      "ব্যায়াম",
+      "pcos symptoms",
+      "polycystic ovary syndrome",
+      "irregular period weight gain",
+      "hormonal imbalance"
+    ],
+    "en_summary": "PCOS is a hormonal condition causing irregular or missed periods, weight gain, facial/body hair, acne, and hair thinning. While not permanently cured overnight, balanced diet, 30 minutes of daily exercise, and weight control keep symptoms fully managed."
   },
   {
     "id": "pregnancy_danger_signs_04",
@@ -66,8 +83,14 @@
       "তীব্র মাথাব্যথা",
       "খিঁচুনি",
       "এক্লাম্পসিয়া",
-      "হাত পা ফোলা"
-    ]
+      "হাত পা ফোলা",
+      "pregnancy danger signs",
+      "vaginal bleeding pregnancy",
+      "blurred vision pregnancy",
+      "eclampsia",
+      "blurred vision headache"
+    ],
+    "en_summary": "Seek immediate emergency hospital care during pregnancy for any of 5 danger signs: vaginal bleeding, severe headache with blurred vision, high fever with foul discharge, sudden swelling of hands/face or seizures, or prolonged labor >12 hours / reduced fetal movement."
   },
   {
     "id": "pregnancy_nutrition_05",
@@ -83,8 +106,16 @@
       "ফলিক এসিড",
       "ক্যালসিয়াম ট্যাবলেট",
       "পুষ্টি",
-      "গর্ভাবস্থার খাবার"
-    ]
+      "গর্ভাবস্থার খাবার",
+      "folic acid",
+      "iron tablet",
+      "calcium tablet",
+      "prenatal vitamins",
+      "pregnancy diet",
+      "gorvoboti khabar",
+      "pregnancy nutrition"
+    ],
+    "en_summary": "Pregnant women should eat an extra portion of nutritious food daily including leafy greens, lentils, eggs, small fish, and milk. From the 4th month onward, take daily iron-folic acid and calcium tablets as advised by a doctor, drink plenty of water, and rest 2 hours during the day."
   },
   {
     "id": "mental_health_postpartum_06",
@@ -97,8 +128,14 @@
       "পোস্টপার্টাম ডিপ্রেশন",
       "সন্তান প্রসবের পর মন খারাপ",
       "বাচ্চা হওয়ার পর কান্না",
-      "মায়ের মানসিক চাপ"
-    ]
+      "মায়ের মানসিক চাপ",
+      "postpartum depression",
+      "baby blues",
+      "postnatal anxiety",
+      "crying after delivery",
+      "maayer mon kharap"
+    ],
+    "en_summary": "Sudden crying, exhaustion, or feeling disconnected after childbirth (baby blues or postpartum depression) stems from steep hormonal shifts and sleep loss. Family support is vital; seek a doctor or counselor promptly if distress persists or thoughts of self/baby harm arise."
   },
   {
     "id": "iron_deficiency_anemia_07",
@@ -114,8 +151,15 @@
       "ভিটামিন সি",
       "শাকসবজি",
       "মাথা ঘোরা",
-      "দুর্বলতা"
-    ]
+      "দুর্বলতা",
+      "anemia symptoms",
+      "iron deficiency",
+      "low hemoglobin",
+      "dizziness fatigue",
+      "lemon iron absorption",
+      "roktoshunnota"
+    ],
+    "en_summary": "Fatigue, palpitations, dizziness, and pale eyes or nails often signal iron-deficiency anemia. Eat iron-rich foods (liver, egg yolk, small fish, dark greens, lentils) paired with vitamin C like lemon to boost absorption, and avoid tea/coffee right after meals."
   },
   {
     "id": "pregnancy_myths_activity_08",
@@ -129,8 +173,13 @@
       "কাজকর্ম",
       "বিশ্রাম",
       "কুসংস্কার",
-      "গর্ভকালীন যত্ন"
-    ]
+      "গর্ভকালীন যত্ন",
+      "walking during pregnancy",
+      "pregnancy rest myth",
+      "light work pregnancy",
+      "going outside pregnant"
+    ],
+    "en_summary": "Staying locked indoors or in strict bedrest during a healthy pregnancy is a myth. Light walking and normal daily chores benefit mother and baby; simply avoid heavy lifting and ensure 2 hours daytime rest plus 8 hours sleep at night."
   },
   {
     "id": "menstrual_myths_nutrition_09",
@@ -146,8 +195,13 @@
       "কুসংস্কার",
       "পিরিয়ডের সময় খাবার",
       "মাসিকের খাবার",
-      "পুষ্টিকর"
-    ]
+      "পুষ্টিকর",
+      "sour food period myth",
+      "eating fish during period",
+      "period diet myths",
+      "tetul tok"
+    ],
+    "en_summary": "Avoiding sour foods, fish, eggs, or milk during menstruation is a baseless myth. Nutritious proteins and iron-rich foods with vitamin C (like lemon or sour fruits) actually help replenish blood and prevent anemia during your period."
   },
   {
     "id": "white_discharge_hygiene_10",
@@ -163,8 +217,15 @@
       "ইনফেকশন",
       "ক্যান্ডিডিয়াসিস",
       "পরিচ্ছন্নতা",
-      "white discharge"
-    ]
+      "white discharge",
+      "vaginal itching",
+      "yeast infection",
+      "foul odor discharge",
+      "sada srab",
+      "chulkani",
+      "curd like discharge"
+    ],
+    "en_summary": "Clear, odorless white discharge around ovulation or before a period is normal. Curd-like thick white, yellow, or green discharge with itching, burning, or foul odor points to yeast or bacterial infection—wear breathable cotton underwear, wash with plain water only (no scented soap), and consult a doctor."
   },
   {
     "id": "uti_prevention_11",
@@ -179,8 +240,15 @@
       "UTI",
       "ঘনঘন প্রস্রাব",
       "বেগ",
-      "প্রস্রাবের ইনফেকশন"
-    ]
+      "প্রস্রাবের ইনফেকশন",
+      "burning urination",
+      "burning when peeing",
+      "painful urination",
+      "urinary tract infection",
+      "frequent urination",
+      "prosrabe jwalapora"
+    ],
+    "en_summary": "Burning pain while urinating, frequent small urges, lower abdominal ache, or cloudy urine are signs of a UTI. Drink 2.5-3 liters of water daily, never hold urine, and always wipe front-to-back. See a doctor promptly if you have fever or blood in urine."
   },
   {
     "id": "contraception_emergency_pill_12",
@@ -195,8 +263,15 @@
       "আইপিল",
       "অনিরাপদ মিলন",
       "৭২ ঘণ্টা",
-      "emergency pill"
-    ]
+      "emergency pill",
+      "emergency contraceptive pill",
+      "i-pill",
+      "ipill",
+      "morning after pill",
+      "72 hours pill",
+      "emergency birth control"
+    ],
+    "en_summary": "Emergency contraceptive pills (i-pill/e-pill) are taken within 72 hours of unprotected intercourse to prevent pregnancy; they do not cause abortion and must NOT be used as regular birth control because frequent use disrupts menstrual hormones."
   },
   {
     "id": "menopause_wellness_13",
@@ -210,8 +285,14 @@
       "হট ফ্ল্যাশ",
       "গরম লাগা",
       "হাড় ক্ষয়",
-      "৪৫ বছর"
-    ]
+      "৪৫ বছর",
+      "menopause symptoms",
+      "hot flashes",
+      "night sweats",
+      "perimenopause",
+      "periods stopping at 45"
+    ],
+    "en_summary": "Menopause naturally occurs between ages 45 and 55 as periods permanently stop. Hot flashes, night sweats, mood changes, and bone thinning are common—prioritize calcium-rich foods, vitamin D, 30 minutes of daily walking, and emotional support."
   },
   {
     "id": "breast_health_awareness_14",
@@ -226,8 +307,13 @@
       "পিণ্ড",
       "স্তনে ব্যথা",
       "BSE",
-      "breast lump"
-    ]
+      "breast lump",
+      "breast pain",
+      "breast self exam",
+      "nipple discharge",
+      "breast health"
+    ],
+    "en_summary": "Mild breast heaviness before a period is hormonal and normal. Do a monthly breast self-exam after your period ends; if you feel a painless hard lump, nipple inversion, skin dimpling, or bloody nipple discharge, consult a doctor promptly."
   },
   {
     "id": "pcos_pregnancy_fertility_15",
@@ -241,8 +327,13 @@
       "সন্তান ধারণ",
       "বন্ধ্যাত্ব",
       "ওভুলেশন",
-      "মা হতে পারা"
-    ]
+      "মা হতে পারা",
+      "pcos pregnancy",
+      "getting pregnant with pcos",
+      "pcos fertility",
+      "pcod baccha"
+    ],
+    "en_summary": "Having PCOS does not mean permanent infertility. Losing 5-10% excess weight, walking 30 minutes daily, and doctor-guided ovulation support (such as letrozole/clomiphene) enable over 70-80% of women with PCOS to conceive healthy babies."
   },
   {
     "id": "pcos_diet_nutrition_16",
@@ -257,8 +348,13 @@
       "চিনি বাদ",
       "তিসির বীজ",
       "সিড সাইকেলিং",
-      "Low GI"
-    ]
+      "Low GI",
+      "pcos diet plan",
+      "pcos foods to eat",
+      "low gi diet",
+      "seed cycling"
+    ],
+    "en_summary": "Manage PCOS by eating low-GI foods (brown rice, oats, green vegetables, lentils, eggs, small fish, flaxseed, chia) and avoiding refined sugar, sweets, white flour, and deep-fried snacks, plus 8-10 glasses of water daily."
   },
   {
     "id": "pcos_vs_pcod_difference_17",
@@ -273,8 +369,11 @@
       "পার্থক্য",
       "তফাৎ",
       "সিন্ড্রোম",
-      "ডিম্বাশয়"
-    ]
+      "ডিম্বাশয়",
+      "pcos vs pcod",
+      "difference between pcod and pcos"
+    ],
+    "en_summary": "PCOD involves immature follicles collecting in the ovaries and often resolves easily with diet and lifestyle tweaks. PCOS is a broader endocrine-metabolic syndrome with higher androgen levels, insulin resistance, and ovulation disruption that requires steady long-term management."
   },
   {
     "id": "pcos_medical_tests_diagnosis_18",
@@ -289,8 +388,13 @@
       "হরমোন পরীক্ষা",
       "LH FSH",
       "AMH",
-      "টেস্টোস্টেরন"
-    ]
+      "টেস্টোস্টেরন",
+      "pcos tests",
+      "hormone test pcos",
+      "ultrasound pcos",
+      "lh fsh amh"
+    ],
+    "en_summary": "PCOS diagnosis typically involves a pelvic ultrasound (to inspect ovarian follicles), blood tests for LH/FSH ratio, testosterone, DHEA-S, AMH, fasting glucose/insulin, lipid profile, plus TSH and prolactin to rule out thyroid or prolactin causes."
   },
   {
     "id": "pcos_facial_hair_acne_hirsutism_19",
@@ -304,8 +408,13 @@
       "ব্রণ",
       "হিরসুটিজম",
       "টেস্টোস্টেরন",
-      "পুরুষ হরমোন"
-    ]
+      "পুরুষ হরমোন",
+      "facial hair pcos",
+      "chin hair",
+      "hirsutism",
+      "pcos acne"
+    ],
+    "en_summary": "Excess facial/chin hair (hirsutism) and stubborn acne in PCOS stem from elevated androgens triggered by high insulin. Reducing sugar intake, using gentle salicylic cleansers, and doctor-prescribed hormonal therapy help reduce hair growth and acne."
   },
   {
     "id": "pcos_weight_loss_metabolism_20",
@@ -318,8 +427,12 @@
       "ওজন কমানো",
       "ইনসুলিন রেজিস্ট্যান্স",
       "পেটের মেদ",
-      "ব্যায়াম"
-    ]
+      "ব্যায়াম",
+      "pcos weight loss",
+      "belly fat pcos",
+      "insulin resistance weight"
+    ],
+    "en_summary": "Around 80% of women with PCOS experience stubborn weight gain due to insulin resistance. Avoid crash diets; prioritize high protein, fiber-rich vegetables, 30-minute brisk walks plus light strength training 3 days a week, and 7-8 hours of sleep."
   },
   {
     "id": "pcos_regularize_periods_naturally_21",
@@ -332,8 +445,12 @@
       "পিরিয়ড নিয়মিত",
       "দারুচিনি",
       "মেথি",
-      "প্রাকৃতিক উপায়"
-    ]
+      "প্রাকৃতিক উপায়",
+      "regularize periods naturally",
+      "fenugreek cinnamon pcos",
+      "regulate cycle pcos"
+    ],
+    "en_summary": "Alongside healthy diet and exercise, soaked fenugreek water or half a teaspoon of cinnamon can support insulin sensitivity in PCOS. However, never leave periods absent for over 3 months without consulting a gynecologist."
   },
   {
     "id": "pcos_mental_health_anxiety_22",
@@ -345,8 +462,12 @@
       "পিসিওএস মানসিক চাপ",
       "বিষণ্নতা",
       "উদ্বেগ",
-      "খিটখিটে মেজাজ"
-    ]
+      "খিটখিটে মেজাজ",
+      "pcos anxiety depression",
+      "pcos mood swings",
+      "stress pcos"
+    ],
+    "en_summary": "Women with PCOS face 3x higher risk of anxiety and depression due to hormonal shifts and body changes—you are not at fault. Practice daily deep breathing, share feelings with loved ones, and reach out to a counselor or doctor whenever overwhelmed."
   },
   {
     "id": "pcos_cure_long_term_management_23",
@@ -357,8 +478,11 @@
     "keywords": [
       "পিসিওএস চিরতরে ভালো",
       "নিয়ন্ত্রণে রাখা",
-      "দীর্ঘমেয়াদি চিকিৎসা"
-    ]
+      "দীর্ঘমেয়াদি চিকিৎসা",
+      "can pcos be cured",
+      "long term pcos control"
+    ],
+    "en_summary": "Like blood pressure or diabetes, PCOS is a chronic condition without a single magic pill cure, but consistent diet, exercise, and weight control keep every symptom—cycles, fertility, and metabolic health—under complete control."
   },
   {
     "id": "pcos_danger_signs_when_to_see_doctor_24",
@@ -371,8 +495,12 @@
       "ডাক্তার দেখানো",
       "৩ মাস মাসিক বন্ধ",
       "ভারী রক্তপাত",
-      "সিস্ট ফেটে যাওয়া"
-    ]
+      "সিস্ট ফেটে যাওয়া",
+      "when to see doctor pcos",
+      "heavy bleeding pcos",
+      "missed period 3 months"
+    ],
+    "en_summary": "Consult a gynecologist promptly with PCOS if periods stop for >90 days, heavy bleeding lasts >15 days (soaking pads every 1-2 hours), sudden severe pelvic pain occurs (possible cyst rupture/torsion), or conception does not happen after 1 year of trying."
   },
   {
     "id": "abdominal_pain_differential_assessment_25",
@@ -387,8 +515,16 @@
       "গ্যাস্ট্রিক",
       "এসিডিটি",
       "ফুড পয়জনিং",
-      "অ্যাপেন্ডিসাইটিস"
-    ]
+      "অ্যাপেন্ডিসাইটিস",
+      "stomach pain",
+      "lower abdominal pain",
+      "pelvic pain",
+      "cramps gastritis",
+      "tolpet betha",
+      "pet betha",
+      "kamray"
+    ],
+    "en_summary": "Abdominal or lower pelvic pain can come from food poisoning/indigestion, gastritis/acidity, upcoming period cramps, or a UTI. Check location and recent meals; seek emergency hospital care if pain concentrates sharply on the lower right side or brings high fever, persistent vomiting, or bleeding."
   },
   {
     "id": "pregnancy_hypertension_gdm_26",
@@ -401,9 +537,16 @@
       "গর্ভকালীন ডায়াবেটিস",
       "GDM",
       "প্রি-এক্লাম্পসিয়া",
-      "পা ফোলা"
+      "পা ফোলা",
+      "high blood pressure during pregnancy",
+      "gestational diabetes",
+      "preeclampsia",
+      "gdm pregnancy",
+      "swelling pregnancy",
+      "sugar test ogtt"
     ],
-    "text": "গর্ভাবস্থায় রক্তচাপ ১৪০/৯০ বা তার বেশি হওয়া (প্রি-এক্লাম্পসিয়া) কিংবা রক্তে শর্করা বেড়ে যাওয়া (জেস্টেশনাল ডায়াবেটিস বা GDM) মা ও শিশুর জন্য ঝুঁকিপূর্ণ। নিয়মিত গর্ভকালীন চেকআপে (ANC) প্রেসার, প্রস্রাবে প্রোটিন এবং ২৪-২৮ সপ্তাহে OGTT ডায়াবেটিস পরীক্ষা করানো আবশ্যক। চিনি-মিষ্টি ও অতিরিক্ত লবণ পরিহার করে সুষম খাবার, নিয়মিত হাঁটা এবং চিকিৎসকের পরামর্শে প্রেসার ও সুগার নিয়ন্ত্রণে রাখলে নিরাপদ প্রসব সম্ভব।"
+    "text": "গর্ভাবস্থায় রক্তচাপ ১৪০/৯০ বা তার বেশি হওয়া (প্রি-এক্লাম্পসিয়া) কিংবা রক্তে শর্করা বেড়ে যাওয়া (জেস্টেশনাল ডায়াবেটিস বা GDM) মা ও শিশুর জন্য ঝুঁকিপূর্ণ। নিয়মিত গর্ভকালীন চেকআপে (ANC) প্রেসার, প্রস্রাবে প্রোটিন এবং ২৪-২৮ সপ্তাহে OGTT ডায়াবেটিস পরীক্ষা করানো আবশ্যক। চিনি-মিষ্টি ও অতিরিক্ত লবণ পরিহার করে সুষম খাবার, নিয়মিত হাঁটা এবং চিকিৎসকের পরামর্শে প্রেসার ও সুগার নিয়ন্ত্রণে রাখলে নিরাপদ প্রসব সম্ভব।",
+    "en_summary": "High blood pressure (>=140/90, preeclampsia) or elevated blood sugar (gestational diabetes/GDM) during pregnancy requires regular ANC monitoring, urine protein checks, and a 24-28 week OGTT test. Avoid excess salt and refined sugar and follow your doctor's plan."
   },
   {
     "id": "pregnancy_miscarriage_ectopic_27",
@@ -416,9 +559,14 @@
       "এক্টোপিক প্রেগন্যান্সি",
       "গর্ভাবস্থায় রক্তপাত",
       "তীব্র একপাশে ব্যথা",
-      "মাথা ঘুরে পড়ে যাওয়া"
+      "মাথা ঘুরে পড়ে যাওয়া",
+      "miscarriage warning",
+      "ectopic pregnancy signs",
+      "early pregnancy bleeding",
+      "one sided pelvic pain"
     ],
-    "text": "গর্ভাবস্থার প্রথম দিকে যোনিপথে তাজা রক্তপাত, রক্তের চাকা যাওয়া বা পেটের নিচের অংশে একপাশে হঠাৎ তীব্র ছুরির মতো ব্যথা ও মাথা ঘোরা দেখা দিলে তা গর্ভপাত বা জরায়ুর বাইরে গর্ভধারণের (এক্টোপিক প্রেগন্যান্সি) লক্ষণ হতে পারে। এটি জীবনঘাতী জরুরি অবস্থা। ঘরে অপেক্ষা না করে বা কোনো টোটকা না খেয়ে তাৎক্ষণিকভাবে ৯৯৯-এ সাহায্য নিয়ে হাসপাতালে যেতে হবে।"
+    "text": "গর্ভাবস্থার প্রথম দিকে যোনিপথে তাজা রক্তপাত, রক্তের চাকা যাওয়া বা পেটের নিচের অংশে একপাশে হঠাৎ তীব্র ছুরির মতো ব্যথা ও মাথা ঘোরা দেখা দিলে তা গর্ভপাত বা জরায়ুর বাইরে গর্ভধারণের (এক্টোপিক প্রেগন্যান্সি) লক্ষণ হতে পারে। এটি জীবনঘাতী জরুরি অবস্থা। ঘরে অপেক্ষা না করে বা কোনো টোটকা না খেয়ে তাৎক্ষণিকভাবে ৯৯৯-এ সাহায্য নিয়ে হাসপাতালে যেতে হবে।",
+    "en_summary": "Fresh vaginal bleeding, blood clots, sudden sharp one-sided lower abdominal pain, or dizziness in early pregnancy may indicate miscarriage or an ectopic pregnancy. Treat this as a medical emergency—call 999 or go to a hospital immediately."
   },
   {
     "id": "adolescent_puberty_hygiene_28",
@@ -431,9 +579,15 @@
       "বয়ঃসন্ধিকাল",
       "নতুন পিরিয়ড",
       "অনিয়মিত প্রথম পিরিয়ড",
-      "স্কুলের মেয়ে"
+      "স্কুলের মেয়ে",
+      "first period age",
+      "puberty girl",
+      "menarche",
+      "teenage irregular period",
+      "kisorir masik"
     ],
-    "text": "সাধারণত ১০ থেকে ১৫ বছর বয়সের মধ্যে মেয়েদের প্রথম মাসিক বা মেনার্কি শুরু হয়। প্রথম ১-২ বছর হরমোন সমন্বয়ের কারণে মাসিক কিছুটা অনিয়মিত হওয়া স্বাভাবিক। এই সময়ে ভয় না পেয়ে পরিষ্কার প্যাড বা সুতি কাপড় ব্যবহার করতে হবে, ৪-৬ ঘণ্টা পরপর বদলাতে হবে এবং পুষ্টিকর খাবার (আয়রন, ডিম, শাকসবজি, ডাল) খেতে হবে যাতে রক্তস্বল্পতা না হয়।"
+    "text": "সাধারণত ১০ থেকে ১৫ বছর বয়সের মধ্যে মেয়েদের প্রথম মাসিক বা মেনার্কি শুরু হয়। প্রথম ১-২ বছর হরমোন সমন্বয়ের কারণে মাসিক কিছুটা অনিয়মিত হওয়া স্বাভাবিক। এই সময়ে ভয় না পেয়ে পরিষ্কার প্যাড বা সুতি কাপড় ব্যবহার করতে হবে, ৪-৬ ঘণ্টা পরপর বদলাতে হবে এবং পুষ্টিকর খাবার (আয়রন, ডিম, শাকসবজি, ডাল) খেতে হবে যাতে রক্তস্বল্পতা না হয়।",
+    "en_summary": "First menstruation (menarche) usually starts between ages 10 and 15, and cycles can take 1-2 years to become regular. Use clean pads or sun-dried cotton cloth changed every 4-6 hours, and eat iron-rich foods like eggs, greens, and lentils."
   },
   {
     "id": "postpartum_recovery_danger_29",
@@ -447,9 +601,14 @@
       "সিজারের পর",
       "প্রসবের পর জ্বর",
       "অতিরিক্ত রক্তক্ষরণ",
-      "PNC"
+      "PNC",
+      "postpartum care",
+      "after delivery danger signs",
+      "pnc checkup",
+      "postnatal fever bleeding"
     ],
-    "text": "সন্তান প্রসবের পর প্রথম ৪২ দিন মায়ের জন্য অত্যন্ত সংবেদনশীল। সিজার বা নরমাল ডেলিভারির পর প্রচুর বিশ্রাম, আয়রন-ক্যালসিয়াম ও পুষ্টিকর খাবার এবং সেলাইয়ের জায়গা পরিষ্কার ও শুষ্ক রাখা জরুরি। তবে প্রসবের পর প্রতি ঘণ্টায় প্যাড ভিজে যাওয়া অতিরিক্ত রক্তপাত, প্রচণ্ড জ্বর, দুর্গন্ধযুক্ত স্রাব, তীব্র মাথাব্যথা বা খিঁচুনি দেখা দিলে অবিলম্বে হাসপাতালে যেতে হবে।"
+    "text": "সন্তান প্রসবের পর প্রথম ৪২ দিন মায়ের জন্য অত্যন্ত সংবেদনশীল। সিজার বা নরমাল ডেলিভারির পর প্রচুর বিশ্রাম, আয়রন-ক্যালসিয়াম ও পুষ্টিকর খাবার এবং সেলাইয়ের জায়গা পরিষ্কার ও শুষ্ক রাখা জরুরি। তবে প্রসবের পর প্রতি ঘণ্টায় প্যাড ভিজে যাওয়া অতিরিক্ত রক্তপাত, প্রচণ্ড জ্বর, দুর্গন্ধযুক্ত স্রাব, তীব্র মাথাব্যথা বা খিঁচুনি দেখা দিলে অবিলম্বে হাসপাতালে যেতে হবে।",
+    "en_summary": "The first 42 days after childbirth (postnatal period) require rest, iron-calcium nutrition, and clean dry wound care. Seek emergency hospital care immediately for soaking a pad every hour, high fever, foul-smelling discharge, severe headache, or convulsions."
   },
   {
     "id": "breastfeeding_lactation_30",
@@ -463,9 +622,16 @@
       "স্তনে দুধ জমা",
       "শালদুধ",
       "৬ মাস",
-      "breastfeeding"
+      "breastfeeding",
+      "increase breast milk supply",
+      "low milk supply",
+      "colostrum",
+      "exclusive breastfeeding 6 months",
+      "buke dudh",
+      "lactation"
     ],
-    "text": "জন্মের ১ ঘণ্টার মধ্যেই নবজাতককে শালদুধ (Colostrum) খাওয়াতে হবে এবং প্রথম ৬ মাস শুধুই মায়ের বুকের দুধ খাওয়ানো উচিত—এমনকি এক ফোঁটা পানিও প্রয়োজন নেই। মায়ের বুকের দুধ বাড়াতে প্রচুর পানি, তরল খাবার, শাকসবজি, ডাল ও মাছ-মাংস খাওয়া এবং শিশুকে ঘনঘন সঠিক পজিশনে দুধ টানতে দেওয়া সবচেয়ে কার্যকর। স্তনে চাকা বা তীব্র ব্যথা-জ্বর (ম্যাস্টাইটিস) হলে চিকিৎসক দেখান।"
+    "text": "জন্মের ১ ঘণ্টার মধ্যেই নবজাতককে শালদুধ (Colostrum) খাওয়াতে হবে এবং প্রথম ৬ মাস শুধুই মায়ের বুকের দুধ খাওয়ানো উচিত—এমনকি এক ফোঁটা পানিও প্রয়োজন নেই। মায়ের বুকের দুধ বাড়াতে প্রচুর পানি, তরল খাবার, শাকসবজি, ডাল ও মাছ-মাংস খাওয়া এবং শিশুকে ঘনঘন সঠিক পজিশনে দুধ টানতে দেওয়া সবচেয়ে কার্যকর। স্তনে চাকা বা তীব্র ব্যথা-জ্বর (ম্যাস্টাইটিস) হলে চিকিৎসক দেখান।",
+    "en_summary": "Feed newborns colostrum within 1 hour of birth and exclusively breastfeed for the first 6 months without even extra water. Increase milk supply by frequent nursing with proper latching, plenty of water/fluids, greens, lentils, fish, and meat; see a doctor for painful breast lumps or fever."
   },
   {
     "id": "contraception_methods_overview_31",
@@ -480,8 +646,209 @@
       "ইমপ্ল্যান্ট",
       "ইনজেকশন",
       "কপার-টি",
-      "জন্মনিয়ন্ত্রণ পদ্ধতি"
+      "জন্মনিয়ন্ত্রণ পদ্ধতি",
+      "birth control methods",
+      "family planning",
+      "oral pill sukhi",
+      "condom",
+      "contraception choices"
     ],
-    "text": "দুই সন্তানের মাঝে সুস্থ বিরতি রাখতে স্বাস্থ্যকর্মী বা পরিবার কল্যাণ কেন্দ্রের পরামর্শে নিরাপদ পদ্ধতি বেছে নেওয়া উচিত। এর মধ্যে প্রতিদিন একই সময়ে খাবার পিল (যেমন সুখী/ফেমিকন), কনডম, তিন মাস মেয়াদি ইনজেকশন (DMPA), তিন থেকে পাঁচ বছর মেয়াদি ইমপ্ল্যান্ট এবং দীর্ঘমেয়াদি কপার-টি (IUD) অন্যতম। স্তন্যদানকারী মায়েদের জন্য আলাদা নিরাপদ পিল বা পদ্ধতি রয়েছে।"
+    "text": "দুই সন্তানের মাঝে সুস্থ বিরতি রাখতে স্বাস্থ্যকর্মী বা পরিবার কল্যাণ কেন্দ্রের পরামর্শে নিরাপদ পদ্ধতি বেছে নেওয়া উচিত। এর মধ্যে প্রতিদিন একই সময়ে খাবার পিল (যেমন সুখী/ফেমিকন), কনডম, তিন মাস মেয়াদি ইনজেকশন (DMPA), তিন থেকে পাঁচ বছর মেয়াদি ইমপ্ল্যান্ট এবং দীর্ঘমেয়াদি কপার-টি (IUD) অন্যতম। স্তন্যদানকারী মায়েদের জন্য আলাদা নিরাপদ পিল বা পদ্ধতি রয়েছে।",
+    "en_summary": "Safe family planning options under a health worker's guidance include daily oral pills, condoms, 3-month DMPA injections, 3-5 year implants, and long-acting Copper-T IUDs. Breastfeeding mothers should ask for progestin-only or non-hormonal options."
+  },
+  {
+    "id": "thyroid_disorders_women_32",
+    "title": "থাইরয়েড সমস্যা (হাইপোথাইরয়েড), অনিয়মিত মাসিক ও গর্ভধারণ",
+    "category": "general_wellness",
+    "source": "DGHS Bangladesh / American Thyroid Association Guidelines",
+    "keywords": [
+      "থাইরয়েড",
+      "হাইপোথাইরয়েড",
+      "হাইপারথাইরয়েড",
+      "TSH টেস্ট",
+      "thyroid",
+      "thyroid period",
+      "hypothyroid",
+      "অনিয়মিত মাসিক থাইরয়েড",
+      "ওজন ও চুল পড়া"
+    ],
+    "text": "গলার সামনের দিকে অবস্থিত থাইরয়েড গ্রন্থি শরীরের হরমোন ও বিপাকক্রিয়া (মেটাবলিজম) নিয়ন্ত্রণ করে। নারীদের থাইরয়েড হরমোন কমে গেলে (হাইপোথাইরয়েডিজম) মাসিক অনিয়মিত হওয়া বা অতিরিক্ত রক্তপাত, হঠাৎ ওজন বৃদ্ধি, অতিরিক্ত ক্লান্তি, শীত শীত ভাব, কোষ্ঠকাঠিন্য ও চুল পড়া দেখা দেয়। আবার হরমোন বেড়ে গেলে ওজন কমে যাওয়া ও বুক ধড়ফড় হতে পারে। অনিয়মিত পিরিয়ড বা গর্ভধারণে সমস্যা হলে সকালে খালি পেটে রক্তের TSH পরীক্ষা করানো জরুরি। চিকিৎসকের পরামর্শে নিয়মিত থাইরয়েডের ওষুধ সেবন করলে পিরিয়ড স্বাভাবিক হয় ও নিরাপদ গর্ভধারণ সম্ভব হয়।",
+    "en_summary": "Thyroid disorders (especially hypothyroidism) directly affect women's hormones, causing irregular or heavy periods, sudden weight gain, fatigue, hair fall, and fertility delays. A simple blood TSH test diagnoses thyroid imbalance, and daily prescribed medication safely restores regular cycles and healthy pregnancy."
+  },
+  {
+    "id": "pelvic_conditions_fibroid_endo_cyst_33",
+    "title": "জরায়ুতে ফাইব্রয়েড, এন্ডোমেট্রিওসিস ও ডিম্বাশয়ের সিস্ট",
+    "category": "menstrual_health",
+    "source": "WHO / RCOG Gynecology Guidelines",
+    "keywords": [
+      "ফাইব্রয়েড",
+      "জরায়ু টিউমার",
+      "এন্ডোমেট্রিওসিস",
+      "ওভারিয়ান সিস্ট",
+      "ডিম্বাশয়ে সিস্ট",
+      "fibroid",
+      "uterine fibroids",
+      "endometriosis",
+      "ovarian cyst",
+      "পেলভিক ব্যথা"
+    ],
+    "text": "মাসিকের সময় অসহ্য তীব্র ব্যথা, অতিরিক্ত রক্তপাত বা প্রায়ই তলপেটে ভারী ব্যথা থাকলে জরায়ুতে নিরীহ মাংসপিণ্ড (ফাইব্রয়েড), এন্ডোমেট্রিওসিস কিংবা ডিম্বাশয়ের সিস্ট হতে পারে। এন্ডোমেট্রিওসিসে জরায়ুর ভেতরের কোষ জরায়ুর বাইরে জমে তীব্র মাসিক ব্যথা, কোমর ব্যথা ও সন্তান ধারণে অসুবিধা তৈরি করে। অন্যদিকে সাধারণ ওভারিয়ান সিস্টের বেশিরভাগই আপনা-আপনি মিলিয়ে যায়, তবে বড় হলে পেটে ব্যথা ও চক্র অনিয়মিত করে। তলপেটের আল্ট্রাসনোগ্রাম (USG) ও গাইনি বিশেষজ্ঞের পরামর্শ নিলে ওষুধ বা নিরাপদ চিকিৎসায় সহজেই এগুলো নিয়ন্ত্রণ করা যায়।",
+    "en_summary": "Severe period pain, heavy bleeding, or persistent lower pelvic pressure can point to uterine fibroids, endometriosis, or ovarian cysts. Most small cysts resolve naturally, while fibroids and endometriosis are diagnosed via pelvic ultrasound (USG) and effectively managed with targeted gynecological care."
+  },
+  {
+    "id": "cervical_cancer_hpv_screening_34",
+    "title": "জরায়ুমুখের ক্যান্সার প্রতিরোধ, এইচপিভি (HPV) টিকা ও স্ক্রিনিং",
+    "category": "reproductive_hygiene",
+    "source": "DGHS Bangladesh National HPV Program & WHO",
+    "keywords": [
+      "জরায়ু মুখের ক্যান্সার",
+      "জরায়ুমুখ ক্যান্সার",
+      "এইচপিভি ভ্যাকসিন",
+      "HPV টিকা",
+      "ভায়া টেস্ট",
+      "প্যাপ স্মিয়ার",
+      "cervical cancer",
+      "hpv vaccine",
+      "pap smear"
+    ],
+    "text": "জরায়ুমুখের ক্যান্সার নারীদের অন্যতম প্রতিরোধযোগ্য ক্যান্সার, যার প্রধান কারণ হিউম্যান প্যাপিলোমা ভাইরাস (HPV)। বাংলাদেশে ৯ থেকে ১৪ বছর বয়সী কিশোরীসহ ২৬ বছর পর্যন্ত নারীদের এইচপিভি টিকা (HPV Vaccine) নেওয়া অত্যন্ত কার্যকর সুরক্ষা দেয়। বিবাহিত বা ৩০ বছর ও তার বেশি বয়সী নারীদের প্রতি ৩-৫ বছর পরপর সরকারি স্বাস্থ্যকেন্দ্রে বিনামূল্যে ভায়া (VIA) পরীক্ষা বা প্যাপ স্মিয়ার করানো উচিত। মাসিকের সময় ছাড়া বা সহবাসের পর অস্বাভাবিক রক্তপাত ও দুর্গন্ধযুক্ত স্রাব হলে দ্রুত গাইনি চিকিৎসক দেখান।",
+    "en_summary": "Cervical cancer is largely preventable through the HPV vaccine (recommended for girls aged 9-14 and young women up to 26) and regular VIA or Pap smear screening starting around age 30. Promptly consult a doctor if unusual bleeding occurs after intercourse or between periods."
+  },
+  {
+    "id": "csection_delivery_recovery_35",
+    "title": "সিজার ও নরমাল ডেলিভারির পর সেলাইয়ের যত্ন, খাবার ও সুস্থতা",
+    "category": "maternal_health",
+    "source": "DGHS Bangladesh Postnatal & Surgical Care Protocol",
+    "keywords": [
+      "সিজারের পর",
+      "সিজারিয়ান",
+      "সেলাইয়ের যত্ন",
+      "নরমাল ডেলিভারির পর",
+      "অপারেশনের পর খাবার",
+      "c section",
+      "c-section",
+      "caesarean recovery",
+      "stitches care",
+      "selai er jotno"
+    ],
+    "text": "সিজারিয়ান অপারেশন (সিজার) বা নরমাল ডেলিভারির পর সেলাই দ্রুত শুকাতে ও মায়ের শরীর সবল রাখতে বিশেষ যত্ন প্রয়োজন:\n১. সেলাইয়ের যত্ন: কাটা বা সেলাইয়ের জায়গা সবসময় পরিষ্কার ও শুষ্ক রাখুন, ঢিলেঢালা সুতি কাপড় পরুন এবং ভারী জিনিস (শিশুর চেয়ে ভারী কিছু) তোলা থেকে ৬ সপ্তাহ বিরত থাকুন।\n২. খাবার ও পুষ্টি: কুসংস্কার ভুলে ডিম, মাছ, মুরগির মাংস, ডাল, সবুজ শাকসবজি, প্রচুর পানি ও ভিটামিন সি-যুক্ত ফল খান—আমিষ ও আয়রন ক্ষত দ্রুত শুকায় ও কোষ্ঠকাঠিন্য কমায়।\n৩. জরুরি সতর্কতা: সেলাইয়ের স্থান লাল হয়ে ফুলে গেলে, পুঁজ বা রক্ত বের হলে, তীব্র জ্বর এলে বা দুর্গন্ধযুক্ত রক্তস্রাব হলে অবিলম্বে ডাক্তারের কাছে যান।",
+    "en_summary": "After a C-section or normal delivery, keep stitches clean and dry, wear loose cotton clothing, and avoid heavy lifting for 6 weeks. Eat plenty of protein (eggs, fish, meat, lentils), iron-rich greens, and water to heal wounds fast; seek care immediately for pus, swelling, fever, or foul discharge."
+  },
+  {
+    "id": "fertility_ovulation_preconception_36",
+    "title": "ওভুলেশন, গর্ভধারণের সঠিক সময় ও বাচ্চা নেওয়ার প্রস্তুতি",
+    "category": "maternal_health",
+    "source": "WHO Preconception Care & Fertility Guidelines",
+    "keywords": [
+      "ওভুলেশন",
+      "গর্ভধারণের সঠিক সময়",
+      "বাচ্চা নেওয়ার চেষ্টা",
+      "প্রাক-গর্ভধারণ",
+      "বন্ধ্যাত্ব",
+      "ovulation window",
+      "fertile days",
+      "trying to conceive",
+      "fertility",
+      "folic acid preconception"
+    ],
+    "text": "গর্ভধারণের পরিকল্পনা করলে মাসিক চক্রের মধ্যবর্তী সময়ে ডিম্বস্ফোটন বা ওভুলেশন হয়—সাধারণত ২৮ দিনের চক্রে ১২ থেকে ১৬তম দিন সবচেয়ে উর্বর সময় (Fertile Window)। বাচ্চা নেওয়ার অন্তত ১ থেকে ৩ মাস আগে থেকেই প্রতিদিন ডাক্তারের পরামর্শে ফলিক এসিড ট্যাবলেট খাওয়া শুরু করা উচিত, যা শিশুর জন্মগত ত্রুটি প্রতিরোধ করে। ওজন নিয়ন্ত্রণে রাখা, সুষম খাবার ও মানসিক চাপমুক্ত থাকা গর্ভধারণে সাহায্য করে। নিয়মিত চেষ্টার পরও বয়স ৩৫-এর নিচে হলে ১ বছর এবং ৩৫-এর বেশি হলে ৬ মাসের মধ্যে গর্ভধারণ না হলে স্বামী-স্ত্রী দুজনেই চিকিৎসকের পরামর্শ নিন।",
+    "en_summary": "In a typical 28-day cycle, ovulation usually occurs around days 12-16 (the fertile window). Start daily folic acid 1-3 months before trying to conceive. If pregnancy does not occur after 12 months of trying (or 6 months if age 35+), both partners should consult a fertility specialist."
+  },
+  {
+    "id": "pregnancy_anc_trimesters_37",
+    "title": "গর্ভকালীন চেকআপ (ANC), টিটি টিকা ও গর্ভাবস্থায় বমি ভাব",
+    "category": "maternal_health",
+    "source": "DGHS Bangladesh Antenatal Care (ANC) Protocol",
+    "keywords": [
+      "গর্ভকালীন চেকআপ",
+      "ANC ভিজিট",
+      "টিটি টিকা",
+      "গর্ভাবস্থায় বমি",
+      "মর্নিং সিকনেস",
+      "antenatal checkup",
+      "trimester care",
+      "morning sickness",
+      "tt vaccine pregnancy"
+    ],
+    "text": "সুস্থ মা ও শিশুর জন্য পুরো গর্ভাবস্থায় কমপক্ষে ৪ বার (সম্ভব হলে ৮ বার) স্বাস্থ্যকেন্দ্রে গর্ভকালীন চেকআপ বা ANC করানো আবশ্যক। এতে মায়ের ওজন, রক্তচাপ, রক্তস্বল্পতা (হিমোগ্লোবিন), প্রস্রাব পরীক্ষা, আল্ট্রাসনোগ্রাম এবং সময়মতো ধনুষ্টংকার প্রতিরোধী টিটি/টিডি (TT/Td) টিকা নিশ্চিত করা হয়। প্রথম তিন মাসে সকালের বমি ভাব (মর্নিং সিকনেস) কমাতে একসাথে বেশি না খেয়ে অল্প অল্প করে শুকনো খাবার (মুড়ি, বিস্কুট, আদা চা) খান এবং তেল-মসলা এড়িয়ে চলুন। তবে কোনো খাবার বা পানি পেটে না থাকলে ডাক্তার দেখান।",
+    "en_summary": "Complete at least 4 (ideally 8) antenatal checkups (ANC) during pregnancy for blood pressure, hemoglobin, urine, ultrasound, and TT/Td tetanus vaccinations. Ease early pregnancy morning sickness with frequent small dry meals, biscuits, and ginger tea; see a doctor if unable to keep fluids down."
+  },
+  {
+    "id": "contraception_larc_details_38",
+    "title": "কপার-টি (IUD), ইমপ্ল্যান্ট ও ইনজেকশনের নিয়ম ও পার্শ্বপ্রতিক্রিয়া",
+    "category": "family_planning",
+    "source": "Directorate General of Family Planning (DGFP) Bangladesh",
+    "keywords": [
+      "কপার-টি",
+      "IUD",
+      "আইইউডি",
+      "ইমপ্ল্যান্ট",
+      "ডিপো ইনজেকশন",
+      "DMPA",
+      "copper t",
+      "iud side effects",
+      "implant birth control",
+      "contraceptive injection"
+    ],
+    "text": "দীর্ঘমেয়াদি জন্মনিয়ন্ত্রণ পদ্ধতি যেমন কপার-টি (IUD, ১০ বছর মেয়াদি হরমোনমুক্ত পদ্ধতি), ইমপ্ল্যান্ট (৩-৫ বছর মেয়াদি) ও ৩ মাস মেয়াদি ইনজেকশন (DMPA) অত্যন্ত নিরাপদ ও কার্যকর। কপার-টি পরার প্রথম ২-৩ মাসে সামান্য বাড়তি রক্তপাত বা তলপেটে হালকা খিঁচুনি হতে পারে, যা ধীরে ধীরে কমে যায়। অন্যদিকে ইনজেকশন বা ইমপ্ল্যান্টে ফোঁটা ফোঁটা রক্তপাত হতে পারে কিংবা মাসিক সাময়িকভাবে বন্ধ থাকতে পারে—এতে ভয়ের কিছু নেই। যেকোনো সময় প্রশিক্ষিত স্বাস্থ্যকর্মীর মাধ্যমে এগুলো খুলে ফেলা যায় এবং এরপর দ্রুতই গর্ভধারণ সম্ভব। তবে তীব্র তলপেটে ব্যথা বা দুর্গন্ধযুক্ত স্রাব হলে চেকআপ করান।",
+    "en_summary": "Copper-T (IUD) is a hormone-free long-acting birth control method lasting up to 10 years, while implants last 3-5 years and DMPA injections last 3 months. Mild cramping or heavier bleeding with Copper-T, or light spotting/missed periods with injections/implants, are common in the first months and fertility returns promptly after removal."
+  },
+  {
+    "id": "menstrual_heavy_missed_bleeding_39",
+    "title": "অতিরিক্ত রক্তপাত (মেনোরেজিয়া) ও মাসিক বন্ধ থাকলে করণীয়",
+    "category": "menstrual_health",
+    "source": "WHO / ACOG Abnormal Uterine Bleeding Guidance",
+    "keywords": [
+      "অতিরিক্ত রক্তপাত",
+      "ভারী পিরিয়ড",
+      "চাকা চাকা রক্ত",
+      "মাসিক বন্ধ",
+      "পিরিয়ড মিস",
+      "heavy bleeding",
+      "missed period",
+      "amenorrhea",
+      "blood clots period"
+    ],
+    "text": "মাসিকের সময় প্রতি ১ থেকে ২ ঘণ্টায় প্যাড সম্পূর্ণ ভিজে যাওয়া, একটানা ৭ দিনের বেশি রক্তপাত বা বড় চাকার মতো রক্ত যাওয়া অতিরিক্ত রক্তপাতের (মেনোরেজিয়া) লক্ষণ—এতে রক্তস্বল্পতা দেখা দেয়। অন্যদিকে নিয়মিত মাসিক হঠাৎ দেরি হলে বা বন্ধ থাকলে প্রথমেই প্রেগন্যান্সি টেস্ট করে নিশ্চিত হওয়া উচিত (যদি বিবাহিত বা মিলনের ইতিহাস থাকে)। এছাড়া PCOS, থাইরয়েড, প্রোল্যাকটিন হরমোন বৃদ্ধি, অতিরিক্ত মানসিক চাপ বা হঠাৎ ওজন পরিবর্তনের কারণেও মাসিক বন্ধ থাকতে পারে। টানা ২-৩ মাস বন্ধ থাকলে বা ভারী রক্তপাতে মাথা ঘুরলে গাইনি চিকিৎসকের পরামর্শ নিন।",
+    "en_summary": "Soaking a pad every 1-2 hours, bleeding longer than 7 days, or passing large clots indicates heavy menstrual bleeding (menorrhagia) needing medical review to prevent anemia. If your period is late or missed, rule out pregnancy first, then evaluate PCOS, thyroid issues, stress, or rapid weight changes with a gynecologist."
+  },
+  {
+    "id": "vaginal_infections_sti_bv_40",
+    "title": "স্রাবের ধরন চেনার উপায়: ইস্ট, ব্যাকটেরিয়াল ভ্যাজাইনোসিস ও সংক্রমণ",
+    "category": "reproductive_hygiene",
+    "source": "WHO STI & Reproductive Tract Infection Guidelines",
+    "keywords": [
+      "স্রাবের রং",
+      "ইস্ট ইনফেকশন",
+      "ব্যাকটেরিয়াল ভ্যাজাইনোসিস",
+      "হলুদ সবুজ স্রাব",
+      "মাছের মতো গন্ধ",
+      "yeast infection",
+      "bacterial vaginosis",
+      "yellow discharge",
+      "fishy odor"
+    ],
+    "text": "স্রাবের রং, ঘনত্ব ও গন্ধ দেখে সংক্রমণের ধরন বোঝা যায়:\n১. স্বাভাবিক স্রাব: স্বচ্ছ বা হালকা সাদা, পাতলা ও গন্ধহীন।\n২. ইস্ট ইনফেকশন (ছত্রাক): সাদা দই বা ছানার মতো ঘন স্রাব ও যোনিপথে তীব্র চুলকানি-জ্বালাপোড়া।\n৩. ব্যাকটেরিয়াল ভ্যাজাইনোসিস (BV): পাতলা ধূসর-সাদা স্রাব ও আঁশটে বা মাছের মতো তীব্র দুর্গন্ধ।\n৪. ট্রাইকোমোনিয়াসিস বা জীবাণু সংক্রমণ: হলুদ বা সবুজাভ ফেনাযুক্ত দুর্গন্ধ স্রাব, তলপেটে ব্যথা ও প্রস্রাবে জ্বালাপোড়া।\nলক্ষণ দেখা দিলে নিজে অ্যান্টিবায়োটিক না খেয়ে চিকিৎসকের পরামর্শে সম্পূর্ণ কোর্স ওষুধ খান এবং পরিচ্ছন্ন সুতি অন্তর্বাস ব্যবহার করুন।",
+    "en_summary": "Clear/white odorless discharge is normal. Thick curd-like white discharge with itching suggests a yeast infection; thin grey-white discharge with a fishy smell points to bacterial vaginosis; and yellow-green frothy discharge warrants prompt STI/RTI evaluation by a doctor rather than self-medicating."
+  },
+  {
+    "id": "pms_pmdd_emotional_care_41",
+    "title": "মাসিকের আগে মেজাজ খিটখিটে (PMS), ঘুম ও মানসিক যত্ন",
+    "category": "mental_health",
+    "source": "WHO Women Mental Health & Reproductive Wellness",
+    "keywords": [
+      "পিএমএস",
+      "PMS",
+      "PMDD",
+      "পিরিয়ডের আগে মন খারাপ",
+      "খিটখিটে মেজাজ",
+      "অনিদ্রা",
+      "pms mood swings",
+      "insomnia period",
+      "premenstrual syndrome",
+      "crying before period"
+    ],
+    "text": "মাসিক শুরু হওয়ার ৫ থেকে ১০ দিন আগে ইস্ট্রোজেন ও প্রোজেস্টেরন হরমোনের ওঠানামার কারণে অনেক মেয়ের হঠাৎ মন খারাপ, অকারণে কান্না পাওয়া, রাগ বা মেজাজ খিটখিটে হওয়া, স্তনে ব্যথা ও পেট ফাঁপা হতে পারে—একে পিএমএস (PMS) বলে। খুব তীব্র মানসিক কষ্ট হলে তাকে PMDD বলা হয়। এটি নিয়ন্ত্রণে প্রতিদিন ৭-৮ ঘণ্টা ঘুম, হালকা হাঁটাহাঁটি, কফি-চা ও অতিরিক্ত লবণ কমানো, ক্যালসিয়াম-ম্যাগনেসিয়ামসমৃদ্ধ খাবার (বাদাম, কলা, শাকসবজি) এবং গভীর শ্বাস-প্রশ্বাসের ব্যায়াম খুব উপকারী। মানসিক অস্থিরতা দৈনন্দিন জীবন ব্যাহত করলে চিকিৎসকের পরামর্শ নিন।",
+    "en_summary": "Irritability, crying spells, anxiety, bloating, and fatigue 5-10 days before your period are common PMS symptoms caused by natural hormone shifts (severe cases are called PMDD). Ensure 7-8 hours of sleep, cut back on caffeine and excess salt, walk daily, and seek medical care if mood symptoms disrupt daily life."
   }
 ]

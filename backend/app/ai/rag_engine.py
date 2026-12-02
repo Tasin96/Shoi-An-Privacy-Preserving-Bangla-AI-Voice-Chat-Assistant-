@@ -24,9 +24,14 @@ class RAGEngine:
 
         # 1. Query grounded RAG service (curated clinical KB)
         retrieved_chunks, is_confident = rag_service.retrieve(query, top_k=top_k)
-        if retrieved_chunks:
+        if is_confident and retrieved_chunks:
             for c in retrieved_chunks:
-                chunks_text.append(f"[{c.get('title')} - Source: {c.get('source')}]:\n{c.get('text')}")
+                focused_body = (
+                    c.get("en_summary")
+                    if rag_service._looks_english(query) and c.get("en_summary")
+                    else c.get("text")
+                )
+                chunks_text.append(f"[{c.get('title')} - Source: {c.get('source')}]:\n{focused_body}")
                 citations.append(f"{c.get('title')} ({c.get('source')})")
 
         # 2. Check DB-stored MedicalKnowledgeDocuments if DB session available

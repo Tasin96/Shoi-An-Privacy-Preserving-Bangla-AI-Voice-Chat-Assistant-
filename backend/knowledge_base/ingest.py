@@ -1,6 +1,11 @@
 import os
+import sys
 import json
 from typing import List, Dict, Any
+
+BACKEND_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if BACKEND_ROOT not in sys.path:
+    sys.path.insert(0, BACKEND_ROOT)
 
 RAW_DIR = os.path.join(os.path.dirname(__file__), "raw")
 PROCESSED_FILE = os.path.join(os.path.dirname(__file__), "processed", "knowledge_base.json")
@@ -28,6 +33,7 @@ def ingest_medical_documents():
                     "category": item.get("category", "general"),
                     "source": item.get("source", "DGHS / WHO"),
                     "text": item.get("text", "").strip(),
+                    "en_summary": item.get("en_summary", "").strip(),
                     "language": "bn",
                     "keywords": item.get("keywords", [])
                 })

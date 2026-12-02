@@ -289,16 +289,19 @@ def test_auth_pin_numeric_validation_and_profile_bounds():
 def test_mock_llm_provider_grounded_evidence_and_gemini_header():
     import asyncio
     from app.ai.llm_provider import GeminiProvider, MockLLMProvider
+    from app.ai.prompt_manager import build_system_prompt
 
     mock = MockLLMProvider()
+    # Include full system instructions (which mention "প্রশ্ন: ... উত্তর: ...") before evidence
     sys_prompt = (
-        "You are Shoi.\n\n"
-        "### CLINICAL EVIDENCE & KNOWLEDGE BASE (DGHS/WHO/Rotterdam/PubMed):\n"
-        "[রক্তস্বল্পতা (Anemia) - Source: DGHS]:\n"
-        "রক্তস্বল্পতা দূর করতে আয়রনযুক্ত খাবার ও ভিটামিন সি খাওয়া জরুরি।"
+        build_system_prompt()
+        + "\n\n### CLINICAL EVIDENCE & KNOWLEDGE BASE (DGHS/WHO/Rotterdam/PubMed):\n"
+        + "[রক্তস্বল্পতা (Anemia) - Source: DGHS]:\n"
+        + "রক্তস্বল্পতা দূর করতে আয়রনযুক্ত খাবার ও ভিটামিন সি খাওয়া জরুরি।"
     )
     res = asyncio.run(mock.generate("রক্তস্বল্পতা কীভাবে কমাবো?", sys_prompt))
     assert "আয়রনযুক্ত" in res.text
+    assert "plain language" not in res.text
 
     # Ensure GeminiProvider never embeds api_key in the URL query string
     gp = GeminiProvider(api_key="dummy-key-123", model="gemini-2.5-flash")

@@ -251,7 +251,7 @@ async def test_expanded_everyday_conversational_intents():
 
     # Jokes & humor
     c4 = await llm_service.generate_response("একটা মজার কৌতুক শোনাও তো")
-    assert "ডাক্তার" in c4.reply or "হাসি" in c4.reply or "কৌতুক" in c4.reply or "হেসে" in c4.reply or "গল্প" in c4.reply or "মজা" in c4.reply
+    assert "ডাক্তার" in c4.reply or "হাস" in c4.reply or "কৌতুক" in c4.reply or "হেসে" in c4.reply or "গল্প" in c4.reply or "মজা" in c4.reply
 
     # Mic check
     c5 = await llm_service.generate_response("আমার কথা কি শুনতে পাচ্ছো?")

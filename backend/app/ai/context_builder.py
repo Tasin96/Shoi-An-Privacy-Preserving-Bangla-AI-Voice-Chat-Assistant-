@@ -18,6 +18,7 @@ from app.models.patient import PatientProfile
 from app.models.health_logs import SymptomLog
 from app.ai.memory_manager import memory_manager
 from app.ai.rag_engine import rag_engine
+from app.services.rag import rag_service
 
 class ContextPackage(BaseModel):
     patient_profile: Dict[str, Any] = Field(default_factory=dict)
@@ -96,14 +97,17 @@ class ContextBuilder:
         )
         symptom_list = [{"category": s.category, "severity": s.severity, "notes": s.notes} for s in symptoms]
 
-        # 6. RAG Medical Knowledge Retrieval
+        # 6. RAG Medical Knowledge Retrieval (only attach patient memory cues for elliptical/open follow-ups)
         effective_query = current_message
-        # If query is short (e.g. "could this be pcos?"), append key memory cues for better RAG retrieval
-        if memory_list and len(current_message.split()) < 10:
+        if (
+            memory_list
+            and len(current_message.split()) <= 12
+            and not rag_service.has_standalone_clinical_topic(current_message)
+        ):
             memory_cues = " ".join([m["value"] for m in memory_list[:3]])
             effective_query = f"{current_message} {memory_cues}"
 
-        rag_chunks, citations = rag_engine.retrieve_medical_knowledge(effective_query, db=db, top_k=2)
+        rag_chunks, citations = rag_engine.retrieve_medical_knowledge(effective_query, db=db, top_k=3)
         if rag_chunks:
             context_used["medical_knowledge"] = True
 

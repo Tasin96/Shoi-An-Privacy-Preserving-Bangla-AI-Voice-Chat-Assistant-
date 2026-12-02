@@ -1,3 +1,5 @@
+import asyncio
+from contextlib import asynccontextmanager
 import logging
 import os
 from fastapi import FastAPI, Request, Response
@@ -37,10 +39,21 @@ for handler in root_logger.handlers:
 # Create database tables
 Base.metadata.create_all(bind=engine)
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Pre-warm neural Edge-TTS websocket in real server runs without slowing pytest
+    if "PYTEST_CURRENT_TEST" not in os.environ:
+        from app.services.tts import warm_tts_engine
+        asyncio.create_task(warm_tts_engine())
+    yield
+
+
 app = FastAPI(
     title=settings.APP_NAME,
     description="Privacy-preserving Bangla AI voice assistant for menstrual health and maternal wellness.",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan,
 )
 
 # CORS Middleware (supports mobile apps, PWAs and local dev)

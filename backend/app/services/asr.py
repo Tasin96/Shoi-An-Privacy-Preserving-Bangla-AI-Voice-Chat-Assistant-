@@ -64,19 +64,27 @@ def _clean_transcript_text(raw_text: str) -> str:
 
 
 _PHONETIC_FIXES = (
-    (re.compile(r'পিসি\s*ও\s*এস|পি\s*সি\s*ও\s*এস|পি\s*ও\s*সি\s*এস', re.UNICODE), 'পিসিওএস'),
-    (re.compile(r'পিসি\s*ও\s*ডি|পি\s*সি\s*ও\s*ডি|পি\s*ও\s*সি\s*ডি', re.UNICODE), 'পিসিওডি'),
+    (re.compile(r'পিসি\s*ও\s*এস|পি\s*সি\s*ও\s*এস|পি\s*ও\s*সি\s*এস|পিসিওস', re.UNICODE), 'পিসিওএস'),
+    (re.compile(r'পিসি\s*ও\s*ডি|পি\s*সি\s*ও\s*ডি|পি\s*ও\s*সি\s*ডি|পিসিওড', re.UNICODE), 'পিসিওডি'),
     (re.compile(r'ইউ\s*টি\s*আই|ইউ\.?\s*টি\.?\s*আই\.?', re.UNICODE), 'ইউটিআই'),
+    (re.compile(r'ই\s*পিল|ইপিল', re.UNICODE), 'ই-পিল'),
+    (re.compile(r'কপার\s*টি', re.UNICODE), 'কপার-টি'),
     (re.compile(r'(?:সাদা|শাদা)\s*(?:সাব|শাব|স্রাভ)', re.UNICODE), 'সাদা স্রাব'),
     (re.compile(r'ফোলিক\s*(?:এসিড|অ্যাসিড)|ফলিক\s*অ্যাসিড', re.UNICODE), 'ফলিক এসিড'),
-    (re.compile(r'পিরিওড|পেয়ড', re.UNICODE), 'পিরিয়ড'),
+    (re.compile(r'পিরিওড|পিরিয়ট|পিরিওট|পিওড|পেয়ড', re.UNICODE), 'পিরিয়ড'),
     (re.compile(r'ব্যাথা', re.UNICODE), 'ব্যথা'),
     (re.compile(r'গর্ববতী|গর্ভবতি', re.UNICODE), 'গর্ভবতী'),
     (re.compile(r'জোরায়ু|জোরায়ু', re.UNICODE), 'জরায়ু'),
-    (re.compile(r'হিমোগ্লোবিন', re.UNICODE), 'হিমোগ্লোবিন'),
-    (re.compile(r'হেমোগ্লোবিন', re.UNICODE), 'হিমোগ্লোবিন'),
+    (re.compile(r'থাইরয়েট|থাইরয়ড|থাইরোয়েড', re.UNICODE), 'থাইরয়েড'),
+    (re.compile(r'জালাপোড়া|জ্বালা\s*পোড়া', re.UNICODE), 'জ্বালাপোড়া'),
+    (re.compile(r'চুল্কানি|চুলকানী', re.UNICODE), 'চুলকানি'),
+    (re.compile(r'অনিওমিত|অনিয়মীত', re.UNICODE), 'অনিয়মিত'),
+    (re.compile(r'ফাইব্রয়েট', re.UNICODE), 'ফাইব্রয়েড'),
+    (re.compile(r'সিষ্ট', re.UNICODE), 'সিস্ট'),
+    (re.compile(r'হিমোগ্লোবিন|হেমোগ্লোবিন', re.UNICODE), 'হিমোগ্লোবিন'),
     (re.compile(r'প্রেসকিপশন|প্রেসকৃপশন', re.UNICODE), 'প্রেসক্রিপশন'),
     (re.compile(r'আয়রণ|আয়রন|আইরন', re.UNICODE), 'আয়রন'),
+    (re.compile(r'এনেমিয়া|অ্যানেমিয়া', re.UNICODE), 'অ্যানিমিয়া'),
 )
 
 

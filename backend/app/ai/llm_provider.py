@@ -162,7 +162,7 @@ class GeminiProvider(BaseLLMProvider):
         payload = {
             "system_instruction": {"parts": [{"text": system_prompt}]},
             "contents": contents,
-            "generationConfig": {"temperature": 0.3}
+            "generationConfig": {"temperature": 0.3, "maxOutputTokens": 650}
         }
 
         start = time.perf_counter()
@@ -171,7 +171,10 @@ class GeminiProvider(BaseLLMProvider):
             res.raise_for_status()
             data = res.json()
             elapsed = (time.perf_counter() - start) * 1000.0
-            text = data["candidates"][0]["content"]["parts"][0]["text"]
+            parts = data["candidates"][0]["content"]["parts"]
+            text = " ".join(p.get("text", "") for p in parts if not p.get("thought") and p.get("text")).strip()
+            if len(text) < 20 and len(prompt.strip()) >= 12:
+                raise ValueError(f"Gemini returned truncated reply ({len(text)} chars)")
             tokens = data.get("usageMetadata", {}).get("totalTokenCount", 0)
             return ProviderResponse(
                 text=text,
@@ -190,13 +193,21 @@ class MockLLMProvider(BaseLLMProvider):
         p_lower = prompt.lower()
         sys_lower = system_prompt.lower()
 
-        # Check for Section 9 test scenario: Conversation A -> B -> C
+        # Check for Section 9 screening scenario: Conversation A -> B -> C
         # Irregular cycle 40-55 days + severe menstrual pain + "Could this be related to PCOS?"
+        # Skip this branch when the user asks a specific PCOS subtopic (diet, hair, tests, pregnancy, exercise, cure)
         is_pcos_query = "pcos" in p_lower or "পিসিওএস" in p_lower or "polycystic" in p_lower
         has_irregular = "irregular" in p_lower or "অনিয়মিত" in p_lower or "irregular" in sys_lower or "40-55" in sys_lower or "40" in sys_lower
-        has_pain = "pain" in p_lower or "ব্যথা" in p_lower or "pain" in sys_lower or "dysmenorrhea" in sys_lower
+        has_specific_pcos_subtopic = any(
+            k in p_lower
+            for k in (
+                "diet", "ডায়েট", "খাবার", "খাদ্য", "food", "hair", "লোম", "acne", "ব্রণ",
+                "weight", "ওজন", "pregnancy", "pregnant", "বাচ্চা", "গর্ভ", "সন্তান",
+                "test", "পরীক্ষা", "টেস্ট", "exercise", "ব্যায়াম", "sleep", "ঘুম", "cure", "সারে",
+            )
+        )
 
-        if is_pcos_query:
+        if is_pcos_query and not has_specific_pcos_subtopic and (has_irregular or "related" in p_lower or "সম্পর্ক" in p_lower):
             if "bangla" in p_lower or "বাংলা" in p_lower or any(ord(c) >= 0x0980 and ord(c) <= 0x09FF for c in prompt):
                 reply = (
                     "আপু, আপনার পূর্বের জানানো তথ্যগুলো আমি মনে রেখেছি—আপনার গত ৬ মাস ধরে মাসিক অনিয়মিত (৪০ থেকে ৫৫ দিন পর পর) "
@@ -226,10 +237,37 @@ class MockLLMProvider(BaseLLMProvider):
                 model_name="mock-gynecologist-v1"
             )
 
-        # Check if RAG retrieved a grounded Women's Health Q&A answer or curated guideline in system_prompt
-        if "CLINICAL EVIDENCE & KNOWLEDGE BASE" in system_prompt or "Relevant Medical Knowledge Documents" in system_prompt:
-            if "উত্তর:" in system_prompt:
-                match = re.search(r"উত্তর:\s*(.*?)(?=\n\s*\[|\n\s*###|\Z)", system_prompt, re.DOTALL)
+        # Check ONLY inside the retrieved evidence section (never match system prompt instructions)
+        ev_idx = system_prompt.find("### CLINICAL EVIDENCE & KNOWLEDGE BASE")
+        if ev_idx == -1:
+            ev_idx = system_prompt.find("Relevant Medical Knowledge Documents")
+        if ev_idx != -1:
+            from app.services.rag import rag_service
+
+            ev_section = system_prompt[ev_idx:]
+            doc_blocks = re.findall(
+                r"\[[^\]]+\]:\s*\n(.*?)(?=\n\s*\[|\n\s*###|\Z)",
+                ev_section,
+                re.DOTALL,
+            )
+            parsed_chunks = [
+                {"text": blk.strip(), "score": 0.90 if idx == 0 else 0.75}
+                for idx, blk in enumerate(doc_blocks)
+                if blk.strip()
+            ]
+            if parsed_chunks:
+                focused = rag_service.extract_focused_answer(prompt, parsed_chunks, max_chars=580)
+                if focused:
+                    out_text = focused if (rag_service._looks_english(prompt) or re.match(r"^(?:আপু|শোনো|সই|মনে রেখো)", focused)) else f"শোনো আপু, {focused}"
+                    return ProviderResponse(
+                        text=out_text,
+                        tokens_used=len(out_text.split()),
+                        latency_ms=20.0,
+                        provider_name="mock",
+                        model_name="mock-gynecologist-v1"
+                    )
+            if "উত্তর:" in ev_section:
+                match = re.search(r"উত্তর:\s*(.*?)(?=\n\s*\[|\n\s*###|\Z)", ev_section, re.DOTALL)
                 if match:
                     extracted_ans = re.sub(r"\]$", "", match.group(1).strip()).strip()
                     if extracted_ans:
@@ -240,21 +278,6 @@ class MockLLMProvider(BaseLLMProvider):
                             provider_name="mock",
                             model_name="mock-gynecologist-v1"
                         )
-            ev_match = re.search(
-                r"### CLINICAL EVIDENCE & KNOWLEDGE BASE[^\n]*:\n\[[^\]]+\]:\n(.*?)(?=\n\n\[|\n\n###|\Z)",
-                system_prompt,
-                re.DOTALL,
-            )
-            if ev_match:
-                snippet = ev_match.group(1).strip()
-                if snippet:
-                    return ProviderResponse(
-                        text=f"আপু, স্বাস্থ্য নির্দেশিকা অনুযায়ী:\n\n{snippet}",
-                        tokens_used=len(snippet.split()),
-                        latency_ms=20.0,
-                        provider_name="mock",
-                        model_name="mock-gynecologist-v1"
-                    )
 
         if "cycle" in p_lower or "usual" in p_lower:
             reply = "How long is your usual menstrual cycle, Apu? Is it usually within 28 to 35 days, or does it take longer?"
